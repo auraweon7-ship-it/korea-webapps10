@@ -675,6 +675,16 @@ function appUrl(id){
   urls[id] = URL.createObjectURL(new Blob([bytes], {type:'text/html;charset=utf-8'}));
   return urls[id];
 }
+/* 서버(server.js)로 열었으면 apps/XX.html 실제 주소로 띄움 → 짧은 공유 링크 등 서버 기능 사용.
+   PC 파일로 열었거나 apps/ 가 없으면 내장 사본(blob)으로 띄움. */
+let realApps = null;
+function hasRealApps(){
+  if (realApps === null) realApps = /^https?:$/.test(location.protocol)
+    ? fetch('apps/01.html', {method:'HEAD', cache:'no-store'}).then(r => r.ok).catch(() => false)
+    : Promise.resolve(false);
+  return realApps;
+}
+async function appSrc(id){ return (await hasRealApps()) ? `apps/${id}.html` : appUrl(id); }
 
 function go(id, push = true){
   document.body.classList.remove('drawer');
@@ -699,7 +709,7 @@ function go(id, push = true){
     f.allow = 'camera; microphone; fullscreen; clipboard-read; clipboard-write; autoplay; display-capture; encrypted-media; picture-in-picture';
     f.allowFullscreen = true;
     f.onload = () => { if (current === id) loading.classList.remove('on'); document.querySelector(`.item[data-id="${id}"]`).classList.add('loaded'); };
-    setTimeout(() => { f.src = appUrl(id); }, 30);
+    appSrc(id).then(u => { f.src = u; });
     stage.appendChild(f);
     frames[id] = f;
   } else {
@@ -720,9 +730,9 @@ $('#btnReload').onclick = () => {
   if (!current || !frames[current]) return;
   if (!confirm('현재 웹앱을 새로고침할까요? 저장하지 않은 작업은 사라질 수 있습니다.')) return;
   loading.classList.add('on');
-  frames[current].src = appUrl(current);
+  appSrc(current).then(u => { frames[current].src = u; });
 };
-$('#btnPop').onclick = () => { if (current) window.open(appUrl(current), '_blank'); };
+$('#btnPop').onclick = () => { if (current) appSrc(current).then(u => window.open(u, '_blank')); };
 $('#btnFull').onclick = () => {
   const t = current && frames[current] ? frames[current] : document.documentElement;
   if (document.fullscreenElement) document.exitFullscreen(); else t.requestFullscreen?.();

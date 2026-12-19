@@ -12,10 +12,14 @@ assert len(files) == 10, [f.name for f in files]
 for o in map(pathlib.Path, sys.argv[2:]):
     files = [o if f.name[:2] == o.name[:2] else f for f in files]
 
+APPS = HERE / "apps"  # 서버 배포용 개별 사본 (server.js가 apps/XX.html로 서비스)
+APPS.mkdir(exist_ok=True)
+
 blocks = []
 for f in files:
     app_id = f.name[:2]
     b64 = base64.b64encode(f.read_bytes()).decode("ascii")
+    (APPS / f"{app_id}.html").write_bytes(f.read_bytes())
     blocks.append(f'<script type="application/octet-stream" id="app-{app_id}">{b64}</script>')
     print(app_id, f.name, f.stat().st_size)
 
