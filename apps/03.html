@@ -209,6 +209,7 @@
   .modal-head, .modal-foot { padding: 1rem 1.4rem; display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
   .modal-head { border-bottom: 1px solid rgba(0,0,0,.09); box-shadow: 0 1px 0 #fff; }
   .modal-foot { border-top: 1px solid rgba(0,0,0,.09); box-shadow: inset 0 1px 0 #fff; justify-content: flex-end; }
+  .ed-thumb { width: 2.6rem; height: 2.6rem; border-radius: .7rem; object-fit: cover; background: var(--sunk); box-shadow: var(--raise-sm); }
   .ed-row { border-radius: 1.4rem; padding: .9rem; background: var(--face); box-shadow: var(--raise-sm); border: 1px solid rgba(0,0,0,.04); }
   .spinner { display: inline-block; border: 2px solid currentColor; border-right-color: transparent; border-radius: 9999px; width: .95rem; height: .95rem; animation: spin .7s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
@@ -441,6 +442,11 @@
       </div>
       <button id="generateBtn" type="button" class="pill pill-dark w-full py-3.5 text-sm font-semibold">카드 생성 →</button>
       <div id="genSkel" class="hidden" aria-hidden="true"></div>
+      <div class="glass-chip rounded-2xl px-3.5 py-2.5 space-y-2">
+        <label class="flex items-center gap-2 text-xs font-bold cursor-pointer"><input id="imgOn" type="checkbox" class="switch">🖼 카드 앞면 이미지 생성 (GPT Image)</label>
+        <div class="flex items-center gap-2"><label for="imgModel" class="text-[11px] text-mute shrink-0">이미지 모델</label><input id="imgModel" type="text" class="field !py-1.5 text-xs font-disp" spellcheck="false" autocomplete="off" placeholder="gpt-image-2.6"></div>
+        <p id="imgNote" class="text-[11px] text-mute leading-5"></p>
+      </div>
       <p id="genError" class="hidden rounded-2xl px-3 py-2 text-xs glass-ng" role="alert"></p>
 
     </div>
@@ -465,6 +471,7 @@
         <button type="button" class="pill px-3 py-1.5 text-[11px]" data-deck="history">🗂 히스토리 저장</button>
         <button type="button" class="pill px-3 py-1.5 text-[11px]" data-deck="html" title="학생이 파일만 열어 학습하고 결과 JSON을 제출">🎓 학습용 HTML ↓</button>
         <button type="button" id="shareBtn" class="pill px-3 py-1.5 text-[11px]" data-deck="share" title="학생이 링크만 열면 바로 쓰는 학습용 화면 주소 만들기">🔗 Share URL</button>
+        <button type="button" id="imgBatchBtn" class="pill px-3 py-1.5 text-[11px]" data-deck="images" title="이미지가 없는 카드에 GPT Image로 앞면 이미지 만들기 (OpenAI 키 필요, 다시 누르면 중지)">🖼 이미지 일괄 생성</button>
         <button type="button" class="pill px-3 py-1.5 text-[11px]" data-deck="reset" title="암기·재학습 기록을 모두 미학습으로">↺ 기록 초기화</button>
       </div>
     </div>
@@ -727,6 +734,7 @@
 
 <script>
 // 화면·내려받는 파일에 표시되는 앱 버전. 수정할 때마다 올림: 새 기능 → 둘째 자리, 고침·디자인 → 셋째 자리
+// v1.21.0 카드 앞면 이미지(GPT Image): AI CARD MAKER 체크·이미지 모델 입력, 편집기 카드별 생성·다시 생성·삭제, 덱 이미지 일괄 생성(동시 2장·중지), 512px JPEG로 IndexedDB 저장, 학습용 HTML·Share URL·설정 내보내기에 포함
 // v1.20.0 카드 제작 모션: 새 카드가 카드 자리로 차례로 날아와 쌓이고 첫 장이 3D로 뒤집혀 나타남(AI 생성·일괄 등록·샘플·편집기 추가), AI 생성 중 반짝이는 빈 카드 딜링·진행 미니 카드, 완료 시 장수 강조, 편집기 행 추가·삭제 애니메이션
 // v1.19.0 DECK 도구에 🔗 Share URL: 학습용 HTML을 서버에 올려 학생용 짧은 링크 만들기(같은 내용은 링크 재사용, 복사·새 탭·공유)
 // v1.18.0 DECK HISTORY를 화면 맨 아래 전체 너비로 옮기고 9열(일시·교과목·주차·문항·열기·HTML·결과·수정·삭제)로 통일: 주차 선택 저장, 결과 버튼으로 그 덱의 학생 결과만 STUDY REPORT에 표시
@@ -754,7 +762,7 @@
 // v1.2.0  STEP 3 복습 필터·섞기·앞뒤 바꾸기·단축키·스와이프·약한 카드 우선·AI 추가 설명·TTS·여러 덱
 // v1.1.0  STEP 2 AI 설정(Claude·OpenAI·Gemini)·연결 확인·카드 자동 생성·키 저장·COURSE INFO
 // v1.0.0  STEP 1 기본 골격: 3D 플래시카드·암기 완료/재학습·진도율·CSV 일괄 등록·샘플 10장
-const APP_VERSION = 'v1.20.0';
+const APP_VERSION = 'v1.21.0';
 const PROVIDERS = {
   claude: { name: 'Claude', model: 'claude-sonnet-5-5', placeholder: 'sk-ant-...' },
   openai: { name: 'OpenAI', model: 'gpt-4.1', placeholder: 'sk-...' },
@@ -767,7 +775,7 @@ let rememberKey = true;
 const COURSE_FIELDS = { univ: '대학', dept: '학과', prof: '교수', course: '과목' };
 const course = { univ: '', dept: '', prof: '', course: '' };
 const collapsed = { ai: false, course: false, report: false };
-const prefs = { filter: 'all', shuffle: false, reverse: false, weak: false, lang: 'ko-KR', genCount: 15, descLen: 'normal' };
+const prefs = { filter: 'all', shuffle: false, reverse: false, weak: false, lang: 'ko-KR', genCount: 15, descLen: 'normal', imgOn: false, imgModel: 'gpt-image-2.6' };
 // 설명 분량: AI가 지킬 규칙과 화면 안내
 const DESC_LEN = {
   short: { rule: '핵심 1~2항목, 전체 80자 안팎', note: '1~2항목 · 80자 안팎', tokens: 760 },
@@ -908,6 +916,8 @@ function applySettings(s) {
   if (LANGS.includes(p.lang)) prefs.lang = p.lang;
   if (Number.isInteger(p.genCount) && p.genCount >= 5 && p.genCount <= 100) prefs.genCount = p.genCount;
   if (p.descLen in DESC_LEN) prefs.descLen = p.descLen;
+  if (typeof p.imgOn === 'boolean') prefs.imgOn = p.imgOn;
+  if (typeof p.imgModel === 'string' && p.imgModel.trim()) prefs.imgModel = p.imgModel.trim().slice(0, 60);
 }
 const validCard = c => c && typeof c.term === 'string' && typeof c.desc === 'string';
 function applyData(d) {
@@ -917,7 +927,7 @@ function applyData(d) {
       id: String(k.id || uid()), name: String(k.name || '이름 없는 덱'), subject: String(k.subject || ''), historyId: k.historyId || null, sample: !!k.sample, tpl: ['soft', 'note', 'chalk', 'blue', 'paper'].includes(k.tpl) ? k.tpl : 'soft',
       created: k.created || Date.now(),
       cards: k.cards.filter(validCard).map(c => ({ ...newCard(c.term, c.desc, c.example, c.emoji, c.visual), id: String(c.id || uid()),
-        status: STATUS[c.status] ? c.status : 'new', again: Number.isInteger(c.again) ? c.again : 0, extra: c.extra && typeof c.extra === 'object' ? c.extra : null }))
+        status: STATUS[c.status] ? c.status : 'new', again: Number.isInteger(c.again) ? c.again : 0, img: typeof c.img === 'string' ? c.img : null, extra: c.extra && typeof c.extra === 'object' ? c.extra : null }))
     }));
   }
   if (Array.isArray(d.history)) history = d.history.filter(h => h && Array.isArray(h.cards)).map(h => ({ ...h, week: typeof h.week === 'string' ? h.week : '', cards: h.cards.filter(validCard) }));
@@ -933,7 +943,7 @@ function saveSettings() {
 let saveTimer;
 function saveData(now) {
   clearTimeout(saveTimer);
-  const run = () => { try { localStorage.setItem(DATA_KEY, JSON.stringify({ decks, currentId, history })); } catch {} };
+  const run = () => { try { localStorage.setItem(DATA_KEY, JSON.stringify({ decks, currentId, history })); } catch {} imgGC(); };
   if (now) run(); else saveTimer = setTimeout(run, 250);
 }
 try { applySettings(JSON.parse(localStorage.getItem(SET_KEY) || 'null')); } catch {}
@@ -1046,6 +1056,7 @@ function visualHTML(v) {
   return `<figure class="vz">${v.title ? `<figcaption class="vz-t">${ICON[v.type]} ${e(v.title)}</figcaption>` : ''}${body}</figure>`;
 }
 const VIS_CSS = `
+.card-img{display:flex;justify-content:center;margin:0 auto .6rem}.card-img img{display:block;height:clamp(6.5rem,20vh,12rem);max-height:45%;aspect-ratio:1/1;object-fit:cover;border-radius:1.25rem;background:rgba(0,0,0,.05);box-shadow:0 10px 18px -8px rgba(0,0,0,.25),inset 0 1px 0 #fff}
 .emo{display:block;font-size:clamp(2.6rem,7vw,3.6rem);line-height:1.1;margin-bottom:.55rem;filter:drop-shadow(0 8px 10px rgba(0,0,0,.16));animation:emo-pop .65s cubic-bezier(.2,1.4,.4,1) both}
 .emo-sm{margin-right:.3rem}
 @keyframes emo-pop{from{transform:scale(.3) rotate(-24deg);opacity:0}to{transform:none;opacity:1}}
@@ -1364,6 +1375,7 @@ const HELP_STEPS = [
   { t: '카드 만들기', img: ['03_card_maker', '04_import'], d: [
     '<b>✨ AI CARD MAKER</b>의 <b>LECTURE NOTE</b>에 강의 노트를 붙여 넣거나, <b>TOPIC</b>에 주제만 입력한다. <b>샘플 노트 넣기</b>로 예시를 넣어 볼 수 있다.',
     '<b>카드 수</b>(5~100장)와 <b>설명 분량</b>(짧게·보통·자세히·아주 자세히)을 고르고 <b>카드 생성 →</b>을 누른다. 설명은 개조식으로, 이모지·표·흐름도·차트와 함께 만들어진다.',
+    '<b>🖼 카드 앞면 이미지 생성</b>을 켜면 카드를 만든 뒤 OpenAI GPT Image로 카드마다 그림을 그려 앞면에 넣는다(OpenAI 키 필요, 이미지 모델 이름은 바꿀 수 있음). 덱 도구의 <b>🖼 이미지 일괄 생성</b>이나 카드 편집의 🖼로 기존 카드에도 넣을 수 있고, 학습용 HTML·Share URL에도 함께 들어간다.',
     '만드는 동안 카드 자리에 반짝이는 빈 카드가 차례로 놓이고 버튼 아래 미니 카드가 진행만큼 채워진다. 다 만들면 새 카드가 카드 자리로 날아와 쌓이고 첫 장이 뒤집혀 나타난다(일괄 등록·샘플·카드 추가도 같음, 움직임 줄이기 설정이면 생략).',
     '이미 정리한 용어가 있으면 덱 도구의 <b>📥 일괄 등록</b>에 "용어, 설명, 예문"을 한 줄에 한 장씩 붙여 넣는다.'] },
   { t: '카드 학습', img: ['05_study_front'], d: [
@@ -1433,6 +1445,7 @@ function updateMode() {
   $('modeBadge').className = 'hidden sm:inline-flex items-center gap-2 rounded-full glass px-3 py-1 text-[11px] font-disp font-medium tracking-wide max-w-[16rem] truncate';
   $('checkStatus').classList.add('hidden');
   renderSummaries();
+  updateImgNote();
 }
 
 // ---------- AI 설정 ----------
@@ -1558,18 +1571,24 @@ function showCourseSaved(saved) {
   }
 }
 function showCourseError(msg) { $('courseSaveNote').className = 'rounded-2xl px-3 py-2 text-[11px] leading-relaxed glass-ng'; $('courseSaveNote').textContent = '✘ ' + msg; }
-$('exportSettings').onclick = () => {
-  const data = { app: 'flipcard', version: 1, appVersion: APP_VERSION, course, prefs, provider, models, decks, currentId, history };
+$('exportSettings').onclick = async () => {
+  const images = {};
+  for (const k of imgRefs(false)) { const d = await imgDataURL(k); if (d) images[k] = d; } // 카드 이미지는 512px JPEG data URL로 함께 저장
+  const data = { app: 'flipcard', version: 1, appVersion: APP_VERSION, course, prefs, provider, models, decks, currentId, history, images };
   download(JSON.stringify(data, null, 2), `flipcard_settings_${stamp()}.json`, 'application/json');
 };
 $('importSettings').onchange = e => {
   const file = e.target.files[0];
   e.target.value = '';
   if (!file) return;
-  file.text().then(text => {
+  file.text().then(async text => {
     let s;
     try { s = JSON.parse(text); } catch { return showCourseError('설정 파일을 읽을 수 없습니다. 내보낸 JSON 파일인지 확인하세요.'); }
     if (s?.app !== 'flipcard') return showCourseError('FLIPCARD에서 내보낸 설정 파일이 아닙니다.');
+    if (s.images && typeof s.images === 'object') for (const [k, v] of Object.entries(s.images)) {
+      const b = typeof v === 'string' ? dataURLBlob(v) : null;
+      if (b) try { await IMG.put(String(k), b); } catch {}
+    }
     applySettings({ ...s, keys: undefined, remember: undefined }); // 파일에 키가 있어도 불러오지 않음
     applyData(s);
     if (!decks.length) decks.push(sampleDeck());
@@ -1694,6 +1713,7 @@ const needKeyMsg = () => `${PROVIDERS[provider].name} API 키가 필요합니다
 
 // 카드 자동 생성
 async function generateCards() {
+  if (imgJob) { imgJob.abort(); return; }
   const hideErr = () => $('genError').classList.add('hidden');
   const showErr = m => { $('genError').textContent = m; $('genError').classList.remove('hidden'); };
   hideErr();
@@ -1749,6 +1769,16 @@ ${VIS_SHAPES}
     selectDeck(deck.id);
     dealIn(cards);
     toast(`✔ 카드 ${cards.length}장으로 새 덱 "${deck.name}"을 만들었습니다.`);
+    if (prefs.imgOn) {
+      if (!openaiKey()) toast(IMG_NEED_KEY);
+      else {
+        btn.disabled = false;
+        const label = (d, all) => { btn.innerHTML = `<span class="spinner"></span>🖼 이미지 ${d} / ${all}장 만드는 중… · 누르면 중지`; };
+        label(0, cards.length);
+        await new Promise(r => setTimeout(r, 900)); // 카드 딜링 모션이 끝난 뒤 시작
+        imgReport(await genImages(cards, deck.subject || course.course, label));
+      }
+    }
     if (window.innerWidth < 1024) $('studyArea').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   } catch (err) {
     showErr(`✘ 카드 생성 실패 — ${err.message}`);
@@ -1815,8 +1845,10 @@ async function deckAction(act) {
   } else if (act === 'share') {
     if (!deck.cards.length) return toast('카드가 없는 덱은 공유할 수 없습니다.');
     const src = deckSource(deck);
-    shareStudyPage({ app: '03', btn: $('shareBtn'), title: src.title, count: `카드 ${src.cards.length}장`, html: buildStudyHtml(src), notify: toast });
-  } else if (act === 'reset') {
+    const html = await studyHtmlWithImages(src, 'share');
+    if (!html) return;
+    shareStudyPage({ app: '03', btn: $('shareBtn'), title: src.title, count: `카드 ${src.cards.length}장`, html, notify: toast });
+  } else if (act === 'images') runDeckImages(deck); else if (act === 'reset') {
     if (!(await confirmBox(`"${deck.name}"의 암기·재학습 기록을 모두 지우고 미학습으로 돌릴까요?`))) return;
     deck.cards.forEach(c => { c.status = 'new'; c.again = 0; });
     buildView();
@@ -1826,7 +1858,7 @@ async function deckAction(act) {
 }
 document.querySelectorAll('[data-deck]').forEach(b => b.onclick = () => deckAction(b.dataset.deck));
 // 내려받기·HWPX 공용 원본: 덱(또는 히스토리)의 이름·과목·카드
-const deckSource = d => ({ id: d.historyId || d.id, title: d.name, subject: d.subject || course.course, tpl: tplOf(d), cards: d.cards.map(c => ({ term: c.term, desc: c.desc, example: c.example, emoji: c.emoji || '', visual: c.visual || null })) });
+const deckSource = d => ({ id: d.historyId || d.id, title: d.name, subject: d.subject || course.course, tpl: tplOf(d), cards: d.cards.map(c => ({ term: c.term, desc: c.desc, example: c.example, emoji: c.emoji || '', visual: c.visual || null, img: c.img || null })) });
 
 // ---------- 학습 화면 ----------
 let view = [], pos = 0, flipped = false;
@@ -1912,7 +1944,7 @@ function renderCard() {
   $('front').className = `face front ${st.cls}`;
   $('back').className = `face back ${st.cls}`;
   $('front').innerHTML = `<div class="face-top">${badge}${tts('front')}</div>
-    <div class="face-body center"><div>${c.emoji ? `<span class="emo" aria-hidden="true">${esc(c.emoji)}</span>` : ''}${rev ? `<div class="desc-front">${descHTML(c.desc)}</div>` : `<p class="term-big">${hiText(c.term)}</p>`}</div></div>
+    <div class="face-body center"><div>${c.img && !rev ? `<div class="card-img"><img data-img="${esc(c.img)}" alt="${esc(c.term)} 그림"></div>` : c.emoji ? `<span class="emo" aria-hidden="true">${esc(c.emoji)}</span>` : ''}${rev ? `<div class="desc-front">${descHTML(c.desc)}</div>` : `<p class="term-big">${hiText(c.term)}</p>`}</div></div>
     <p class="face-hint">${rev ? '설명을 보고 용어를 떠올려 보세요 · ' : ''}카드를 누르거나 Space로 뒤집기</p>`;
   $('back').innerHTML = `<div class="face-top"><span class="lbl">${rev ? 'TERM · 용어' : 'MEANING · 설명'}</span>${tts('back')}</div>
     <div class="face-body back-body">
@@ -1923,6 +1955,7 @@ function renderCard() {
     </div>
     <div class="flex justify-center"><button type="button" class="pill px-4 py-1.5 text-xs" data-ai="explain" ${c.extraLoading ? 'disabled' : ''}>✨ AI 추가 설명${c.extra ? ' 다시 받기' : ''}</button></div>`;
   setFlipped(flipped, true);
+  if (c.img && !rev) hydrateImgs($('front'), fitNow);
   $('knownBtn').classList.toggle('on', c.status === 'known');
   $('againBtn').classList.toggle('on', c.status === 'again');
   $('knownBtn').setAttribute('aria-pressed', c.status === 'known');
@@ -2256,6 +2289,9 @@ function setFilter(f) {
   saveSettings();
 }
 function applyPrefsUI() {
+  $('imgOn').checked = prefs.imgOn;
+  $('imgModel').value = prefs.imgModel;
+  updateImgNote();
   document.querySelector(`input[name=filter][value=${prefs.filter}]`).checked = true;
   document.querySelector(`input[name=lang][value="${prefs.lang}"]`).checked = true;
   $('optShuffle').checked = prefs.shuffle;
@@ -2416,10 +2452,14 @@ function renderEditor(focusIdx) {
         <label class="block min-w-0 sm:col-span-2"><span class="lbl">EXAMPLE · 예문</span><input data-f="example" class="field mt-1" value="${esc(c.example)}" placeholder="(선택)"></label>
       </div>
       <div class="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-mute">
+        ${c.imgBusy ? '<span class="st !text-[10.5px]"><span class="spinner"></span> 이미지 만드는 중…</span>' : c.img
+          ? `<img class="ed-thumb" data-img="${esc(c.img)}" alt="${i + 1}번 카드 앞면 이미지"><button type="button" class="pill px-2.5 py-0.5 text-[11px]" data-ed="img">🖼 다시 생성</button><button type="button" class="pill px-2.5 py-0.5 text-[11px]" data-ed="noimg">이미지 삭제</button>`
+          : '<button type="button" class="pill px-2.5 py-0.5 text-[11px]" data-ed="img" title="GPT Image로 앞면 이미지 만들기">🖼 이미지 생성</button>'}
         ${(() => { const vs = [].concat(c.visual || []).filter(v => v && v.type); return vs.length ? vs.map(v => `<span class="st !text-[10.5px]">${{ bars: '📊 막대 차트', pie: '🍩 도넛 차트', steps: '🪜 단계 흐름', compare: '⚖️ 비교', timeline: '🕰️ 연표', icons: '🧭 아이콘', table: '🧾 도표', flow: '🔀 흐름도', cycle: '🔄 순환도', tree: '🌳 구조도', venn: '⭕ 벤 다이어그램' }[v.type] || '시각 자료'} · ${esc(v.title || '')}</span>`).join('') + `<button type="button" class="pill px-2.5 py-0.5 text-[11px]" data-ed="novis">시각 자료 빼기</button>` : '<span>시각 자료 없음 · ✨로 AI가 만들 수 있습니다</span>'; })()}
       </div>
     </div>`).join('') : '<p class="text-sm text-mute text-center py-10">카드가 없습니다. “＋ 카드 추가”를 누르세요.</p>';
   if (focusIdx != null) $('editList').querySelector(`[data-i="${focusIdx}"] [data-f=term]`)?.focus();
+  hydrateImgs($('editList'));
 }
 $('editList').addEventListener('input', e => {
   const f = e.target.dataset.f, row = e.target.closest('[data-i]');
@@ -2443,7 +2483,11 @@ $('editList').addEventListener('click', async e => {
     try { await edRowOut(b.closest('[data-i]')); } finally { edBusy = false; }
     draft.splice(i, 1);
     renderEditor();
-  } else if (act === 'ai') regenCard(i);
+  } else if (act === 'noimg') {
+    draft[i].img = null;
+    renderEditor();
+  } else if (act === 'img') editorImage(draft[i]);
+  else if (act === 'ai') regenCard(i);
 });
 // 편집기 입력칸에서 Enter를 눌러도 모달이 닫히지 않게
 $('editList').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.preventDefault(); });
@@ -2465,7 +2509,7 @@ $('editSave').onclick = () => {
   deck.cards = cleaned.map(c => {
     const o = old.get(c.id);
     const changed = o && (o.term !== c.term.trim() || o.desc !== c.desc.trim());
-    return { ...c, term: c.term.trim(), desc: c.desc.trim(), example: c.example.trim(), busy: undefined, extra: changed ? null : c.extra };
+    return { ...c, term: c.term.trim(), desc: c.desc.trim(), example: c.example.trim(), busy: undefined, imgBusy: undefined, extra: changed ? null : c.extra };
   });
   deck.sample = false;
   // 히스토리와 연결된 덱이면 히스토리도 함께 고침
@@ -2555,7 +2599,7 @@ $('histBody').addEventListener('change', e => {
 function openHistory(h) {
   let d = decks.find(x => x.historyId === h.id);
   if (!d) {
-    d = { id: uid(), name: h.topic, subject: h.subject, historyId: h.id, sample: false, tpl: tplOf(h), created: Date.now(), cards: h.cards.map(c => newCard(c.term, c.desc, c.example, c.emoji, c.visual)) };
+    d = { id: uid(), name: h.topic, subject: h.subject, historyId: h.id, sample: false, tpl: tplOf(h), created: Date.now(), cards: h.cards.map(c => ({ ...newCard(c.term, c.desc, c.example, c.emoji, c.visual), img: typeof c.img === 'string' ? c.img : null })) };
     decks.push(d);
   }
   selectDeck(d.id);
@@ -2749,7 +2793,7 @@ function studyRuntime(D) {
     const badge = `<span class="st ${cls}"><span class="dot ${s.status === 'known' ? 'k' : s.status === 'again' ? 'a' : 'n'}"></span>${LABEL[s.status]}</span>${s.again ? `<span style="font-size:11px;font-weight:600;color:#a8392f">재학습 ${s.again}회</span>` : ''}`;
     const tts = side => `<button type="button" class="btn ic" data-tts="${side}" style="margin-left:auto" aria-label="${side === 'front' ? '앞면' : '뒷면'} 소리 내어 읽기">🔊</button>`;
     $('front').className = 'face front ' + cls; $('back').className = 'face back ' + cls;
-    $('front').innerHTML = `<div class="ftop">${badge}${tts('front')}</div><div class="fbody c"><div>${card.emoji ? `<span class="emo" aria-hidden="true">${esc(card.emoji)}</span>` : ''}${S.reverse ? `<div class="dfront">${descHTML(card.desc)}</div>` : `<p class="big">${hiText(card.term)}</p>`}</div></div><p class="hint">카드를 누르거나 Space로 뒤집기</p>`;
+    $('front').innerHTML = `<div class="ftop">${badge}${tts('front')}</div><div class="fbody c"><div>${!S.reverse && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(card.imgSrc || '') ? `<div class="card-img"><img src="${card.imgSrc}" alt=""></div>` : card.emoji ? `<span class="emo" aria-hidden="true">${esc(card.emoji)}</span>` : ''}${S.reverse ? `<div class="dfront">${descHTML(card.desc)}</div>` : `<p class="big">${hiText(card.term)}</p>`}</div></div><p class="hint">카드를 누르거나 Space로 뒤집기</p>`;
     $('back').innerHTML = `<div class="ftop"><span class="lbl">${S.reverse ? 'TERM · 용어' : 'MEANING · 설명'}</span>${tts('back')}</div><div class="fbody back-body">
       <div class="bk-main">${S.reverse ? `<p class="tmid">${hiText(card.term)}</p><div class="dlg" style="font-size:14px;color:#5e5e64">${descHTML(card.desc)}</div>` : `<p class="tsm">${hiText(card.term)}</p><div class="dlg">${descHTML(card.desc)}</div>`}</div>
       ${card.visual || card.example ? `<div class="bk-side">${visualHTML(card.visual)}${card.example ? `<div class="ex"><span class="lbl">EXAMPLE · 예문</span><p>${hiText(card.example)}</p></div>` : ''}</div>` : ''}</div>`;
@@ -3016,7 +3060,223 @@ ${fitFaces.toString()}
 </body></html>`;
 }
 async function downloadStudyHtml(src) {
-  if (await download(buildStudyHtml(src), `학습용_${cleanName(src.title)}.html`)) toast('🎓 학습용 HTML을 내려받았습니다. 학생에게 이 파일을 나눠 주세요.');
+  const html = await studyHtmlWithImages(src, 'download');
+  if (html && await download(html, `학습용_${cleanName(src.title)}.html`)) toast('🎓 학습용 HTML을 내려받았습니다. 학생에게 이 파일을 나눠 주세요.');
+}
+
+// ---------- 🖼 카드 앞면 이미지 (OpenAI GPT Image) ----------
+// 이미지는 localStorage가 아니라 IndexedDB(flipcard-img)에 512px JPEG Blob으로 저장, 카드에는 키(img)만 둠
+const IMG_NEED_KEY = '이미지 생성에는 OpenAI API 키가 필요합니다 (⚙ 설정 또는 AI SETTING)';
+const openaiKey = () => (keys.openai || '').trim();
+function updateImgNote() {
+  const el = document.getElementById('imgNote');
+  if (!el) return;
+  el.textContent = HOST.inArtifact ? 'claude.ai 화면에서는 이미지 생성을 쓸 수 없습니다. 웹 주소나 파일로 열어 주세요.'
+    : !(keys.openai || '').trim() ? '이미지 생성에는 OpenAI API 키가 필요합니다 (⚙ 설정 또는 AI SETTING). 키가 없으면 이미지 없이 카드만 만듭니다.'
+    : '카드를 만든 뒤 카드마다 그림 1장(동시 2장)을 만들어 앞면에 넣습니다. 512px로 줄여 이 브라우저에 저장하고 학습용 HTML에도 넣습니다.';
+  el.style.color = (keys.openai || '').trim() && !HOST.inArtifact ? '' : '#a8392f';
+}
+$('imgOn').onchange = () => { prefs.imgOn = $('imgOn').checked; saveSettings(); };
+$('imgModel').onchange = () => { prefs.imgModel = $('imgModel').value.trim().slice(0, 60) || 'gpt-image-2.6'; $('imgModel').value = prefs.imgModel; saveSettings(); };
+$('imgOn').checked = prefs.imgOn;
+$('imgModel').value = prefs.imgModel;
+updateImgNote();
+
+const IMG = (() => {
+  const mem = new Map();
+  let dbp = null;
+  const open = () => dbp || (dbp = new Promise((res, rej) => {
+    if (!window.indexedDB) return rej(new Error('no idb'));
+    const r = indexedDB.open('flipcard-img', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('img');
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  }));
+  const run = async (mode, fn) => {
+    let db;
+    try { db = await open(); } catch { return fn(null); }
+    return new Promise((res, rej) => {
+      const t = db.transaction('img', mode), req = fn(t.objectStore('img'));
+      t.oncomplete = () => res(req && 'result' in req ? req.result : undefined);
+      t.onerror = t.onabort = () => rej(t.error);
+    });
+  };
+  // IndexedDB가 막힌 환경에서는 메모리에만 보관(새로고침하면 사라짐)
+  return {
+    get: k => run('readonly', st => st ? st.get(k) : { result: mem.get(k) }),
+    put: (k, b) => run('readwrite', st => st ? st.put(b, k) : (mem.set(k, b), null)),
+    del: k => run('readwrite', st => st ? st.delete(k) : (mem.delete(k), null)),
+    keys: () => run('readonly', st => st ? st.getAllKeys() : { result: [...mem.keys()] }),
+  };
+})();
+const imgURLs = new Map(); // 키 → object URL (최근 60개만 유지, 넘치면 revoke)
+function dropImgURL(k) { const u = imgURLs.get(k); if (u) { URL.revokeObjectURL(u); imgURLs.delete(k); } }
+async function imgURL(k) {
+  if (imgURLs.has(k)) { const u = imgURLs.get(k); imgURLs.delete(k); imgURLs.set(k, u); return u; }
+  let b = null;
+  try { b = await IMG.get(k); } catch {}
+  if (!(b instanceof Blob)) return null;
+  if (imgURLs.has(k)) return imgURLs.get(k);
+  const u = URL.createObjectURL(b);
+  imgURLs.set(k, u);
+  while (imgURLs.size > 60) dropImgURL(imgURLs.keys().next().value);
+  return u;
+}
+function hydrateImgs(root, onload) {
+  // 첫 화면 그리기가 이 코드보다 먼저 실행될 수 있어 스크립트가 다 읽힌 뒤(마이크로태스크)에 불러옴
+  Promise.resolve().then(() => root.querySelectorAll('img[data-img]').forEach(async el => {
+    const u = await imgURL(el.dataset.img);
+    if (!el.isConnected) return;
+    if (!u) { (el.closest('.card-img') || el).remove(); onload?.(); return; }
+    if (onload) el.onload = () => onload();
+    el.src = u;
+  }));
+}
+const blobDataURL = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(b); });
+async function imgDataURL(k) { try { const b = await IMG.get(k); return b instanceof Blob ? await blobDataURL(b) : null; } catch { return null; } }
+function dataURLBlob(d) {
+  const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(d || '');
+  if (!m) return null;
+  const bin = atob(m[2]), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return new Blob([u8], { type: m[1] });
+}
+// 쓰지 않는 이미지 정리: 덱·히스토리·편집 중인 카드·만드는 중인 이미지가 가리키지 않는 키를 지움
+const imgPending = new Set();
+function imgRefs(withDraft = true) {
+  const used = new Set(imgPending);
+  [...decks, ...history].forEach(d => (d.cards || []).forEach(c => c?.img && used.add(c.img)));
+  if (withDraft && $('editDlg').open) draft.forEach(c => c.img && used.add(c.img));
+  return used;
+}
+var imgGCTimer; // var: saveData가 이 코드보다 먼저 불려도 안전
+function imgGC() {
+  if (!storageOK) return; // 덱이 저장되지 않는 환경에서는 지우지 않음
+  clearTimeout(imgGCTimer);
+  imgGCTimer = setTimeout(async () => {
+    try {
+      const ks = await IMG.keys(), used = imgRefs();
+      for (const k of ks || []) if (!used.has(k)) { await IMG.del(k); dropImgURL(k); }
+    } catch {}
+  }, 3000);
+}
+const plainDesc = t => String(t || '').replace(/\*\*/g, '').replace(/^\s*[-•]\s*/gm, '').replace(/\s+/g, ' ').trim().slice(0, 220);
+const imgPrompt = (c, subject) => `Educational flashcard illustration for the concept "${c.term}"${subject ? ` in the course "${subject}"` : ''}. Meaning: ${plainDesc(c.desc)}
+Style: clean soft pastel flat illustration, gentle shading, one single clear concept, centered composition, plain light background, friendly academic look.
+Absolutely no text, letters, words, numbers, captions or labels anywhere in the image.`;
+// 512px JPEG(품질 0.8)로 줄임
+async function shrinkImage(blob, max = 512) {
+  let src, w, h;
+  try { src = await createImageBitmap(blob); w = src.width; h = src.height; }
+  catch {
+    src = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('이미지를 읽지 못했습니다')); im.src = URL.createObjectURL(blob); });
+    w = src.naturalWidth; h = src.naturalHeight;
+  }
+  const k = Math.min(1, max / Math.max(w, h, 1)), cv = document.createElement('canvas');
+  cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k));
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.drawImage(src, 0, 0, cv.width, cv.height);
+  if (src.close) src.close(); else if (src.src?.startsWith('blob:')) URL.revokeObjectURL(src.src);
+  const out = await new Promise(res => cv.toBlob(res, 'image/jpeg', .8));
+  if (!out) throw new Error('이미지를 줄이지 못했습니다');
+  return out;
+}
+async function requestImage(prompt, signal) {
+  const key = openaiKey();
+  if (!key) throw new Error(IMG_NEED_KEY);
+  const model = prefs.imgModel || 'gpt-image-2.6';
+  const call = async body => {
+    const r = await fetch('https://api.openai.com/v1/images/generations', { method: 'POST', signal,
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` }, body: JSON.stringify(body) });
+    let j = null; try { j = await r.json(); } catch {}
+    return { r, j, msg: j?.error?.message || `HTTP ${r.status}` };
+  };
+  let { r, j, msg } = await call({ model, prompt, size: '1024x1024', quality: 'low', n: 1, output_format: 'jpeg', output_compression: 70 });
+  // 이 모델이 품질·출력 형식 옵션을 받지 않으면 옵션 없이 한 번 더
+  if (!r.ok && r.status === 400 && /output_format|output_compression|quality|unknown parameter|unrecognized/i.test(msg)) ({ r, j, msg } = await call({ model, prompt, size: '1024x1024', n: 1 }));
+  if (!r.ok) throw new Error(`OpenAI 이미지 오류 (${r.status}, 모델 ${model}): ${msg}`);
+  const d = j?.data?.[0];
+  if (d?.b64_json) return dataURLBlob(`data:image/${/^\/9j/.test(d.b64_json) ? 'jpeg' : 'png'};base64,${d.b64_json.replace(/\s+/g, '')}`);
+  if (d?.url) { const res = await fetch(d.url, { signal }); if (res.ok) return res.blob(); }
+  throw new Error('OpenAI 응답에 이미지가 없습니다');
+}
+// 카드 한 장: 생성 → 512px로 줄임 → IndexedDB 저장 → 카드에 키 연결 → 보이는 카드면 다시 그림
+async function makeCardImage(c, subject, signal) {
+  const blob = await shrinkImage(await requestImage(imgPrompt(c, subject), signal));
+  const k = `img_${uid()}`;
+  imgPending.add(k);
+  try { await IMG.put(k, blob); c.img = k; } finally { imgPending.delete(k); }
+  if (view.length && viewCard()?.id === c.id) renderCard();
+  saveData();
+  return k;
+}
+let imgJob = null; // 진행 중인 일괄 생성 (AbortController) — 버튼을 다시 누르면 중지
+async function genImages(cards, subject, onProgress) {
+  const ctrl = new AbortController(), queue = [...cards], total = cards.length;
+  imgJob = ctrl;
+  let done = 0, fail = 0, lastErr = '', autoStop = false;
+  const worker = async () => {
+    while (queue.length && !ctrl.signal.aborted) {
+      const c = queue.shift();
+      try { await makeCardImage(c, subject, ctrl.signal); }
+      catch (e) {
+        if (ctrl.signal.aborted) break;
+        fail++; lastErr = e.message || String(e);
+        if (fail >= 2 && done + 1 === fail) { autoStop = true; ctrl.abort(); } // 처음부터 연달아 실패(키·모델 이름 문제)면 멈춤
+      }
+      done++;
+      onProgress?.(done, total);
+    }
+  };
+  try { await Promise.all([worker(), worker()]); } finally { imgJob = null; }
+  return { total, ok: done - fail, fail, lastErr, aborted: ctrl.signal.aborted && !autoStop, autoStop };
+}
+function imgReport(r) {
+  if (!r) return;
+  const head = r.aborted ? `🖼 이미지 생성을 멈췄습니다 (${r.ok}장 완료)` : `🖼 이미지 ${r.ok} / ${r.total}장을 만들었습니다`;
+  toast(r.fail ? `${head} · 실패 ${r.fail}장${r.autoStop ? '(연달아 실패해 멈춤)' : ''} — ${r.lastErr}` : head);
+  if (r.fail && r.lastErr) $('imgNote').textContent = `마지막 오류: ${r.lastErr}`;
+}
+async function runDeckImages(deck) {
+  if (imgJob) { imgJob.abort(); return; }
+  if (HOST.inArtifact) return toast('claude.ai 화면에서는 이미지 생성을 쓸 수 없습니다.');
+  if (!openaiKey()) return toast(IMG_NEED_KEY);
+  const targets = deck.cards.filter(c => !c.img);
+  if (!targets.length) return toast(deck.cards.length ? '모든 카드에 이미지가 있습니다. 카드 편집에서 한 장씩 다시 만들 수 있습니다.' : '카드가 없는 덱입니다.');
+  const btn = $('imgBatchBtn'), label = btn.innerHTML;
+  const show = (d, n) => { btn.innerHTML = `<span class="spinner"></span> 🖼 ${d} / ${n} · 누르면 중지`; };
+  show(0, targets.length);
+  try { imgReport(await genImages(targets, deck.subject || course.course, show)); }
+  finally { btn.innerHTML = label; saveData(); }
+}
+async function editorImage(c) {
+  if (c.imgBusy) return;
+  if (HOST.inArtifact) return toast('claude.ai 화면에서는 이미지 생성을 쓸 수 없습니다.');
+  if (!openaiKey()) return toast(IMG_NEED_KEY);
+  if (!c.term.trim()) return toast('용어를 먼저 입력하세요.');
+  c.imgBusy = true;
+  renderEditor();
+  try { await makeCardImage(c, cur().subject || course.course); toast('🖼 이미지를 만들었습니다. 저장을 눌러야 카드에 반영됩니다.'); }
+  catch (e) { toast(`이미지를 만들지 못했습니다 — ${e.message}`); }
+  finally { c.imgBusy = false; if ($('editDlg').open) renderEditor(); }
+}
+// 학습용 HTML·Share URL: 이미지를 data URL로 넣음. 9MB를 넘으면 이미지를 뺄지 물음
+async function studyHtmlWithImages(src, purpose) {
+  const strip = () => src.cards.map(({ img, ...r }) => r);
+  if (!src.cards.some(c => c.img)) return buildStudyHtml({ ...src, cards: strip() });
+  const cards = await Promise.all(src.cards.map(async ({ img, ...r }) => { const d = img ? await imgDataURL(img) : null; return d ? { ...r, imgSrc: d } : r; }));
+  let html = buildStudyHtml({ ...src, cards });
+  const size = new Blob([html]).size;
+  if (size > 9 * 1024 * 1024) {
+    const mb = (size / 1048576).toFixed(1);
+    const drop = await confirmBox(purpose === 'share'
+      ? `이미지를 넣은 학습용 화면이 ${mb}MB라 공유 링크 한도(10MB)를 넘을 수 있습니다. 이미지를 빼고 링크를 만들까요? (취소하면 공유를 멈춥니다)`
+      : `이미지를 넣은 학습용 HTML이 ${mb}MB입니다. LMS에 올리기 어렵다면 이미지를 빼고 만들까요? (취소하면 이미지를 넣은 채 내려받습니다)`);
+    if (drop) html = buildStudyHtml({ ...src, cards: strip() });
+    else if (purpose === 'share') return null;
+  }
+  return html;
 }
 
 // ---------- 🔗 Share URL: 학습용 HTML을 같은 서버(/api/page)에 올려 짧은 링크 만들기 ----------
