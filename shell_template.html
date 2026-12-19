@@ -400,6 +400,10 @@
   .set .keys{display:flex;gap:6px;flex-wrap:wrap}
   .set .keys span{font-size:11px;padding:3px 9px;border-radius:9999px;background:var(--sunk);box-shadow:var(--press);color:var(--mute)}
   .set .keys span.on{color:rgb(var(--ok));font-weight:700}
+  .set .picks{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:120px;overflow:auto}
+  .set .picks button{padding:5px 10px;font-size:11px;font-weight:500}
+  .set .msg-ok{color:rgb(var(--ok));font-weight:600}
+  .set .msg-ng{color:rgb(var(--ng));font-weight:600}
   .set .foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 </style>
 </head>
@@ -408,7 +412,7 @@
   <aside class="side" id="side">
     <button class="brand" id="btnHome" title="홈">
       <span class="k">교수신문 AI 교육 웹앱 시리즈</span>
-      <span class="t"><b>EDU10</b><i class="glass-chip">v1.0</i></span>
+      <span class="t"><b>EDU10</b><i class="glass-chip" data-ver>v1.3.0</i></span>
       <span class="p">Presented by 교육 웹앱10</span>
       <span class="mini">EDU</span>
     </button>
@@ -436,7 +440,7 @@
           <div class="wrap">
             <div>
               <p class="k">대학 교육용 수업 도구 · 10종 통합</p>
-              <p class="t"><b>EDU10</b><i class="glass-chip">v1.0</i></p>
+              <p class="t"><b>EDU10</b><i class="glass-chip" data-ver>v1.3.0</i></p>
               <p class="p">Presented by Edu AI APP</p>
             </div>
             <h1 class="h-title">
@@ -541,11 +545,17 @@
     </div>
     <div>
       <label class="lb" for="setModel">모델 <small>(비워 두면 각 웹앱의 기본 모델)</small></label>
-      <input class="fld" id="setModel" type="text" spellcheck="false" style="width:100%">
+      <div class="row">
+        <input class="fld" id="setModel" type="text" spellcheck="false" list="setModelList">
+        <button type="button" class="pill sm" id="setTest">연결 확인</button>
+      </div>
+      <datalist id="setModelList"></datalist>
+      <p class="note" id="setMsg" role="status" aria-live="polite" style="margin-top:8px"></p>
+      <div class="picks" id="setPicks"></div>
     </div>
     <div class="keys" id="setKeys" aria-label="입력된 키"></div>
     <label class="sw"><input type="checkbox" id="setRemember"> 이 브라우저에 키 저장 (새로고침 후에도 유지)</label>
-    <p class="note">여기서 정한 제공자·키·모델이 10개 웹앱 모두에 적용되고, 각 웹앱의 AI SETTING 칸은 숨겨집니다. 키는 이 기기의 브라우저에만 저장되고 선택한 제공자 API로만 전송됩니다. 공용 PC에서는 저장을 끄세요. 연결 확인은 각 웹앱에서 AI 기능을 실행해 보면 됩니다.</p>
+    <p class="note">여기서 정한 제공자·키·모델이 10개 웹앱 모두에 적용되고, 각 웹앱의 AI SETTING 칸은 숨겨집니다. 키는 이 기기의 브라우저에만 저장되고 선택한 제공자 API로만 전송됩니다. 공용 PC에서는 저장을 끄세요. <b>연결 확인</b>으로 키와 모델을 확인하고, 모델 이름을 눌러 고를 수 있습니다.</p>
     <div class="foot">
       <button type="button" class="pill sm" id="setForget">저장된 키 삭제</button>
       <button type="submit" class="pill pill-dark sm" id="setDone" style="padding:10px 22px">적용</button>
@@ -567,6 +577,13 @@ const APPS = [
   {id:'10', icon:'🎬', name:'인터랙티브 학습용 동영상 플레이어', desc:'영상 위에 퀴즈·북마크·질문을 얹어 능동적 시청을 돕습니다.'},
 ];
 
+/* ---------- 버전 (수정할 때마다 올리고 아래에 한 줄 기록) ----------
+   v1.3.0  ⚙ 설정에 API 연결 확인(모델 목록·선택) · 03~10 웹앱 학습용 화면 🔗 Share URL(짧은 링크, /p/아이디)
+   v1.2.0  웹앱 히스토리 하단 9열 통일 · 우측 상단 ⚙ 설정(AI 일괄 적용) · 대학·학과·교수명 공유
+   v1.1.0  Node 서버(server.js): 01 퀴즈 짧은 공유 링크(/s/아이디) · 학생 결과 자동 제출
+   v1.0.0  웹앱 10종 통합 · 대문 슬라이드 · 푸터 */
+const SHELL_VERSION = 'v1.3.0';
+document.querySelectorAll('[data-ver]').forEach(e => e.textContent = SHELL_VERSION);
 const $ = s => document.querySelector(s);
 const nav = $('#nav'), grid = $('#grid'), stage = $('#stage'), home = $('#home'), loading = $('#loading'), crumb = $('#crumb');
 const frames = {}, urls = {};
@@ -863,16 +880,52 @@ function renderSet(){
 function renderKeys(){
   $('#setKeys').innerHTML = Object.entries(PROVS).map(([p, n]) => `<span class="${AI.keys[p] ? 'on' : ''}">${n} ${AI.keys[p] ? '● 키 있음' : '○ 키 없음'}</span>`).join('');
 }
-setDlg.querySelectorAll('[data-prov]').forEach(b => b.onclick = () => { setProv = b.dataset.prov; renderSet(); });
+setDlg.querySelectorAll('[data-prov]').forEach(b => b.onclick = () => { setProv = b.dataset.prov; renderSet(); setMsg(''); $('#setPicks').innerHTML = ''; });
 $('#setKey').oninput = e => { AI.keys[setProv] = e.target.value.trim(); renderKeys(); };
 $('#setModel').oninput = e => { AI.models[setProv] = e.target.value.trim(); };
+
+/* 연결 확인: 제공자 API의 모델 목록을 불러와 키를 확인하고, 입력한 모델이 있는지 봄. 모델 이름을 눌러 고를 수 있음 */
+const MODEL_LIST = {
+  claude: k => fetch('https://api.anthropic.com/v1/models?limit=100', { headers: { 'x-api-key': k, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' } })
+    .then(async r => { if (!r.ok) throw await apiErr(r); return (await r.json()).data?.map(m => m.id) || []; }),
+  openai: k => fetch('https://api.openai.com/v1/models', { headers: { authorization: `Bearer ${k}` } })
+    .then(async r => { if (!r.ok) throw await apiErr(r); return ((await r.json()).data || []).map(m => m.id).filter(id => /^(gpt|o\d|chatgpt)/.test(id)).sort().reverse(); }),
+  gemini: k => fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': k } })
+    .then(async r => { if (!r.ok) throw await apiErr(r); return ((await r.json()).models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name.replace(/^models\//, '')); }),
+};
+async function apiErr(r){
+  let m = ''; try { const j = await r.json(); m = j.error?.message || j.message || ''; } catch {}
+  return new Error(r.status === 401 || r.status === 403 ? `키가 올바르지 않거나 권한이 없습니다 (${r.status})` : `HTTP ${r.status}${m ? ' · ' + m : ''}`);
+}
+const setMsg = (t, cls = '') => { const el = $('#setMsg'); el.textContent = t; el.className = 'note ' + cls; };
+$('#setTest').onclick = async () => {
+  const key = (AI.keys[setProv] || '').trim();
+  $('#setPicks').innerHTML = '';
+  if (!key) { setMsg(`${PROVS[setProv]} API 키를 먼저 입력하세요.`, 'msg-ng'); return; }
+  const btn = $('#setTest'); btn.disabled = true; btn.textContent = '확인 중…'; setMsg('');
+  try {
+    const ids = await MODEL_LIST[setProv](key);
+    const model = (AI.models[setProv] || '').trim();
+    $('#setModelList').innerHTML = ids.map(id => `<option value="${id.replace(/"/g, '&quot;')}">`).join('');
+    if (model && ids.length && !ids.includes(model)) setMsg(`✔ 키 연결 성공 · 단, 모델 "${model}"은(는) 목록에 없습니다. 아래에서 고르세요.`, 'msg-ng');
+    else setMsg(`✔ 연결 성공 · ${PROVS[setProv]} 모델 ${ids.length}개 사용 가능${model ? ` · "${model}" 확인됨` : ''}. 모델 이름을 누르면 선택됩니다.`, 'msg-ok');
+    $('#setPicks').innerHTML = ids.slice(0, 40).map(id => `<button type="button" class="pill" data-pick="${id.replace(/"/g, '&quot;')}">${id.replace(/</g, '&lt;')}</button>`).join('');
+  } catch (e) {
+    setMsg(`✕ 연결 실패 · ${e.message === 'Failed to fetch' ? '네트워크 오류이거나 브라우저에서 이 API에 직접 연결할 수 없습니다' : e.message}`, 'msg-ng');
+  } finally { btn.disabled = false; btn.textContent = '연결 확인'; }
+};
+$('#setPicks').onclick = e => {
+  const b = e.target.closest('[data-pick]'); if (!b) return;
+  AI.models[setProv] = b.dataset.pick; $('#setModel').value = b.dataset.pick;
+  setMsg(`모델 "${b.dataset.pick}" 선택됨 · 적용을 누르면 모든 웹앱에 반영됩니다.`, 'msg-ok');
+};
 $('#setRemember').onchange = e => { AI.remember = e.target.checked; };
 $('#setEye').onclick = () => { const k = $('#setKey'); k.type = k.type === 'password' ? 'text' : 'password'; $('#setEye').textContent = k.type === 'password' ? '보기' : '숨기기'; };
 $('#setForget').onclick = () => {
   if (!confirm('저장된 API 키를 모두 지울까요? (모든 웹앱에서 지워집니다)')) return;
   AI.keys = {}; saveAISettings(); renderSet(); applyAIAll();
 };
-$('#btnSet').onclick = () => { AI = loadAI(); setProv = AI.provider; renderSet(); setDlg.showModal(); };
+$('#btnSet').onclick = () => { AI = loadAI(); setProv = AI.provider; renderSet(); setMsg(''); $('#setPicks').innerHTML = ''; setDlg.showModal(); };
 $('#setClose').onclick = () => setDlg.close();
 setDlg.addEventListener('click', e => { if (e.target === setDlg) setDlg.close(); });
 $('#setForm').addEventListener('submit', () => { AI.provider = setProv; saveAISettings(); applyAIAll(); });

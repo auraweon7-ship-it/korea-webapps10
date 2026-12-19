@@ -478,6 +478,7 @@
         <div class="flex flex-wrap gap-2" data-prof>
           <button id="saveHist" type="button" class="pill pill-dark px-5 py-2.5 text-sm">히스토리 저장</button>
           <button id="dlStudent" type="button" class="pill px-5 py-2.5 text-sm" title="참고자료와 답변 규칙을 담아 학생에게 나눠 줄 챗봇 파일">챗봇 HTML ↓</button>
+          <button id="shareBtn" type="button" class="pill px-5 py-2.5 text-sm" data-prof title="학생이 링크만 열면 바로 쓰는 학습용 화면 주소 만들기">🔗 Share URL</button>
           <button id="cancelEdit" type="button" class="link hidden self-center">수정 취소</button>
         </div>
         <div class="glass-chip rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center gap-2" data-prof>
@@ -705,6 +706,27 @@
   </div>
 </dialog>
 
+<!-- 공유 링크 (챗봇 학습용 화면 짧은 주소) -->
+<dialog id="shareDlg" aria-labelledby="shareTitle">
+  <div class="dlg glass rounded-[1.75rem] p-5 sm:p-6 w-[min(30rem,calc(100vw-1.5rem))] space-y-4">
+    <div class="flex items-start gap-3">
+      <div class="min-w-0 flex-1">
+        <h2 id="shareTitle" class="text-base font-bold">🔗 SHARE URL <span class="text-[11px] font-medium text-mute">—— 학습용 화면 공유 링크</span></h2>
+        <p id="shareSub" class="text-[11px] text-mute break-words"></p>
+      </div>
+      <button type="button" class="pill w-9 h-9 shrink-0" data-close aria-label="닫기">✕</button>
+    </div>
+    <input id="shareUrl" type="text" class="field font-disp" readonly aria-label="공유 링크 주소">
+    <div class="flex flex-wrap gap-2 justify-end">
+      <button type="button" class="pill px-4 py-2 text-sm mr-auto" data-close>닫기</button>
+      <button id="shareNative" type="button" class="pill px-4 py-2 text-sm hidden">공유…</button>
+      <button id="shareOpen" type="button" class="pill px-4 py-2 text-sm">새 탭에서 열기</button>
+      <button id="shareCopy" type="button" class="pill pill-dark px-4 py-2 text-sm">링크 복사</button>
+    </div>
+    <p class="text-[11px] text-mute leading-5">학생은 이 링크만 열면 챗봇 학습용 화면이 바로 열립니다. 링크 내용은 만든 시점의 참고자료·답변 규칙이며, 자료를 고치면 링크를 다시 만드세요. 학습 결과는 기존처럼 결과 파일로 제출합니다.</p>
+  </div>
+</dialog>
+
 <!-- 사용법 팝업 (캡처 이미지는 아래 HELP_IMG에 내장) -->
 <dialog id="helpDlg" aria-labelledby="helpTitle">
   <div class="help-box dlg glass rounded-[1.75rem]">
@@ -748,6 +770,7 @@ window.HELP_IMG = {
 <script id="deployData" type="application/json">null</script>
 <script>
 // 화면·저장 파일에 표시되는 앱 버전. 수정할 때마다 올림: 새 기능 → 둘째 자리, 고침·디자인 → 셋째 자리
+// v1.19.0 교수 자료 패널에 🔗 Share URL: 챗봇 HTML을 서버에 올려 학생용 짧은 링크 만들기(같은 내용은 링크 재사용, 복사·새 탭·공유)
 // v1.18.0 TUTOR HISTORY를 화면 맨 아래 전체 너비로 옮기고 9열(일시·교과목·주차·문항·열기·HTML·결과·수정·삭제)로 통일: 주차 선택 저장, 결과 버튼으로 그 세트의 학생 대화 분석 열기, 히스토리에서 내려받은 챗봇 HTML은 세트 ID를 담음
 // v1.17.0 헤더 날짜 왼쪽에 📖 사용법 팝업 추가(9단계 설명 + 작은 화면 캡처 내장)
 // v1.16.0 교수님별 API 키: 🔑 AI SETTING의 키를 서버(/api/seal)가 암호화해 과목 자료에 담고, 학생 질문 때 서버가 풀어 AI 호출 (Vercel 환경 변수 AI_KEY 불필요, TUTORBOT_SECRET만)
@@ -792,7 +815,7 @@ window.HELP_IMG = {
 // v1.2.0  STEP 3 추천 질문 자동 생성, TEXT·FILE·URL 자료 쌓기, 출처 칩, 힌트 단계, 스트리밍·중지·다시 생성, 말투·길이·언어
 // v1.1.0  STEP 2 AI 설정 모달(Claude·OpenAI·Gemini), 연결 확인·모델 제안, 설정 저장·내보내기, 접는 패널
 // v1.0.0  STEP 1 기본 골격: 참고자료 패널, 메신저 채팅, 추천 질문, TXT 저장
-const APP_VERSION = 'v1.18.0';
+const APP_VERSION = 'v1.19.0';
 
 // 학생용 파일을 만들 때 쓰는 원본: 스크립트가 화면을 바꾸기 전에 복사 (Tailwind가 넣은 스타일은 제외)
 const SOURCE_HTML = (() => {
@@ -2364,6 +2387,58 @@ function downloadStudent(set) {
   } catch (e) { toast(`챗봇 HTML을 만들지 못했습니다 — ${e.message}`); }
 }
 $('dlStudent').onclick = () => downloadStudent(currentSet());
+// ---------- 🔗 Share URL: 챗봇 HTML을 같은 서버(/api/page)에 올려 짧은 링크 만들기 ----------
+const shareHash = str => { let h1 = 0x811c9dc5, h2 = 0x9e3779b9; for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619); h2 = Math.imul(h2 ^ c, 2246822507); } return (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36) + str.length.toString(36); };
+function shareMap(app) { try { return JSON.parse(localStorage.getItem(`edu10-share-${app}`) || '{}') || {}; } catch { return {}; } }
+function shareRemember(app, key, url) {
+  const m = shareMap(app); delete m[key]; m[key] = url;
+  const ks = Object.keys(m); ks.slice(0, Math.max(0, ks.length - 50)).forEach(k => delete m[k]);
+  try { localStorage.setItem(`edu10-share-${app}`, JSON.stringify(m)); } catch {}
+}
+async function shareStudyPage({ app, btn, title, count, html, key = shareHash(html), notify }) {
+  if (!/^https?:$/.test(location.protocol)) return notify('짧은 링크는 웹 주소(Railway)로 열었을 때만 만들 수 있습니다. 학습용 HTML 파일을 내려받아 나눠 주세요.');
+  if (btn?.disabled) return;
+  let url = shareMap(app)[key];
+  if (!url) {
+    const label = btn ? btn.innerHTML : '';
+    if (btn) { btn.disabled = true; btn.textContent = '만드는 중…'; }
+    try {
+      const r = await fetch(location.origin + '/api/page', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ app, title, html }) });
+      let j = null; try { j = await r.json(); } catch {}
+      if (!r.ok || !j?.url) throw new Error(j?.error || `HTTP ${r.status}`);
+      url = j.url;
+      shareRemember(app, key, url);
+    } catch (e) {
+      return notify(`공유 링크를 만들지 못했습니다: ${e?.message || e}. 학습용 HTML 파일을 내려받아 나눠 주세요.`);
+    } finally { if (btn) { btn.disabled = false; btn.innerHTML = label; } }
+  }
+  $('shareSub').textContent = [title, count].filter(Boolean).join(' · ');
+  $('shareUrl').value = url;
+  $('shareCopy').textContent = '링크 복사';
+  $('shareNative').classList.toggle('hidden', !navigator.share);
+  if (!$('shareDlg').open) $('shareDlg').showModal();
+  $('shareUrl').focus(); $('shareUrl').select();
+}
+$('shareBtn').onclick = () => {
+  if (STUDENT) return;
+  const set = currentSet();
+  if (!set.materials.length) { toast('참고자료를 먼저 추가하세요.'); return; }
+  let html;
+  try { html = buildStudentHTML(set); } catch (e) { toast(`챗봇 HTML을 만들지 못했습니다 — ${e.message}`); return; }
+  // 챗봇 HTML에는 만들 때마다 바뀌는 id·createdAt이 들어가므로, 같은 내용인지는 세트 내용으로 판단
+  const key = shareHash(APP_VERSION + JSON.stringify({ title: set.title, course: set.course, materials: set.materials, rules: set.rules }));
+  shareStudyPage({ app: '04', btn: $('shareBtn'), title: set.title, count: `참고자료 ${set.materials.length}개`, html, key, notify: toast });
+};
+$('shareUrl').onclick = e => e.target.select();
+$('shareCopy').onclick = async () => {
+  const v = $('shareUrl').value;
+  let ok = false;
+  try { await navigator.clipboard.writeText(v); ok = true; } catch {}
+  if (!ok) { $('shareUrl').select(); try { ok = document.execCommand('copy'); } catch {} }
+  $('shareCopy').textContent = ok ? '✔ 복사됨' : '복사 실패: 주소를 직접 복사하세요';
+};
+$('shareOpen').onclick = () => window.open($('shareUrl').value, '_blank', 'noopener');
+$('shareNative').onclick = () => navigator.share?.({ title: $('shareSub').textContent, url: $('shareUrl').value }).catch(() => {});
 function persistHistory() { if (!store.set(KEY_HIST, history) && storageOK) toast('저장 공간이 부족합니다. 오래된 히스토리를 지우거나 설정을 내보내세요.'); }
 $('saveHist').onclick = () => {
   if (!activeMaterials().length) { toast('저장할 참고자료가 없습니다.'); return; }
@@ -2957,6 +3032,7 @@ const HELP_STEPS = [
   { t: '교수 로그인과 배포', img: ['13_login'], d: [
     '<b>🔒 교수</b> → 비밀번호를 넣으면 교수 모드로 바뀐다. 다 쓰면 <b>로그아웃</b>을 누른다.',
     '<b>챗봇 HTML ↓</b>은 참고자료와 답변 규칙을 담은 학생용 파일을 내려받는다.',
+    '<b>🔗 Share URL</b>은 같은 챗봇 화면을 학생이 바로 여는 짧은 링크로 만든다(웹 주소로 연 경우만). 자료를 고친 뒤에는 링크를 다시 만든다.',
     '온라인 배포는 GitHub 저장소에 <code>deploy</code> 폴더 안의 파일들을 올리고 Vercel에 연결한다. 학생에게는 대표 주소만 알려 준다.'] },
 ];
 let helpAt = 0;

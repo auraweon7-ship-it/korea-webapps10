@@ -537,7 +537,10 @@
       <div id="body-class" class="space-y-3">
         <div class="glass rounded-[1.4rem] p-4 space-y-2">
           <p class="text-xs font-bold">① 학생용 타임라인 <span class="font-normal text-mute">— 편집 없이 보기·검색·필터만</span></p>
-          <button type="button" data-action="viewerHtml" class="pill px-4 py-2 text-xs w-full">학생용 타임라인 HTML ↓</button>
+          <div class="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+            <button type="button" data-action="viewerHtml" class="pill px-4 py-2 text-xs w-full">학생용 타임라인 HTML ↓</button>
+            <button id="shareViewer" type="button" class="pill px-4 py-2 text-xs" title="학생이 링크만 열면 바로 쓰는 학습용 화면 주소 만들기">🔗 Share URL</button>
+          </div>
         </div>
         <div class="glass rounded-[1.4rem] p-4 space-y-3">
           <p class="text-xs font-bold">② 활동지 <span class="font-normal text-mute">— 순서 맞추기 + 연도 맞히기 · 자동 채점</span></p>
@@ -551,7 +554,10 @@
                 <option value="0">정확히</option><option value="1">±1년</option><option value="2">±2년</option><option value="5">±5년</option><option value="10">±10년</option>
               </select></label>
           </div>
-          <button type="button" data-action="activityHtml" class="pill pill-dark px-4 py-2 text-xs w-full">활동지 HTML ↓</button>
+          <div class="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+            <button type="button" data-action="activityHtml" class="pill pill-dark px-4 py-2 text-xs w-full">활동지 HTML ↓</button>
+            <button id="shareActivity" type="button" class="pill px-4 py-2 text-xs" title="학생이 링크만 열면 바로 쓰는 학습용 화면 주소 만들기">🔗 Share URL</button>
+          </div>
         </div>
         <div class="glass rounded-[1.4rem] p-4 space-y-2">
           <p class="text-xs font-bold">③ 과제: 타임라인 만들기 <span class="font-normal text-mute">— 학생이 만든 타임라인을 JSON으로 제출</span></p>
@@ -1022,6 +1028,25 @@
   </div>
 </dialog>
 
+<!-- 🔗 Share URL: 학생용 HTML을 서버에 올려 만든 짧은 링크 (위 "공유 URL"은 주소 안에 담는 방식) -->
+<dialog id="slDlg" class="dlg" style="width: min(100% - 1.5rem, 34rem)" aria-labelledby="slTitle">
+  <div class="flex items-center justify-between gap-3 px-5 sm:px-7 pt-5 pb-3">
+    <h2 id="slTitle" class="sec-head flex-1 !border-0 !shadow-none !pb-0">🔗 SHARE URL <small>—— 학습용 화면 공유 링크</small></h2>
+    <button type="button" class="pill w-9 h-9 text-sm" data-close aria-label="닫기">✕</button>
+  </div>
+  <div class="dlg-body px-5 sm:px-7 pb-6 space-y-3">
+    <p id="slSub" class="text-xs font-semibold leading-relaxed"></p>
+    <label class="block"><span class="sr-only">공유 링크</span><input id="slUrl" type="text" readonly class="field !text-xs font-mono" aria-label="공유 링크"></label>
+    <div class="flex flex-wrap justify-end gap-2">
+      <button id="slCopy" type="button" class="pill pill-dark px-4 py-2 text-xs">링크 복사</button>
+      <button id="slOpen" type="button" class="pill px-4 py-2 text-xs">새 탭에서 열기</button>
+      <button id="slNative" type="button" class="hidden pill px-4 py-2 text-xs">공유…</button>
+      <button type="button" class="pill px-4 py-2 text-xs" data-close>닫기</button>
+    </div>
+    <p id="slNote" class="text-[11px] text-mute leading-relaxed"></p>
+  </div>
+</dialog>
+
 <!-- 발표 모드 -->
 <div id="present" role="dialog" aria-modal="true" aria-label="발표 모드">
   <div class="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-8 py-3">
@@ -1233,6 +1258,7 @@ function chronoKit() {
 
 <script>
 // 화면·저장 파일에 표시되는 앱 버전. 수정할 때마다 올림: 새 기능 → 둘째 자리, 고침·디자인 → 셋째 자리
+// v1.10.0 🔗 Share URL: CLASS KIT의 학생용 타임라인 HTML ↓·활동지 HTML ↓ 옆 버튼으로 같은 HTML을 서버(/api/page)에 올려 짧은 링크 만들기(같은 내용이면 링크 재사용·복사·새 탭·공유)
 // v1.9.0  TIMELINE HISTORY를 화면 맨 아래 전체 폭으로 이동, 열 통일(일시·교과목·주차·문항·열기·HTML·결과·수정·삭제), 주차(1~16주차) 선택 즉시 저장, 결과=이 타임라인 활동지의 학생 결과(CLASS REPORT) 열기
 // v1.8.0  헤더 날짜 왼쪽에 사용법 팝업 추가(10단계 설명 + 화면 캡처 내장, 최대 440px)
 // v1.7.1  공유 URL로 연 화면에서 받은 사람의 강의 정보 줄을 숨김
@@ -1249,7 +1275,7 @@ function chronoKit() {
 // v1.2.0  STEP 3 제작·탐색: 일괄 등록·자료에서 추출, 세기·10년·1년 확대·축소, 휠·드래그 이동, 연도로 이동, 병렬 트랙, AI 해설·출처·연결선, 발표 모드
 // v1.1.0  STEP 2 AI 연결: 제공자·키·모델·연결 확인, AI 타임라인 초안, 키 저장 끄기·삭제, COURSE INFO, 접기·펼치기
 // v1.0.0  STEP 1 기본 골격: 사건 입력·시간순 자동 정렬·기원전·기간형·상세 팝업·필터·검색·가로/세로·JSON 저장
-const APP_VERSION = 'v1.9.0';
+const APP_VERSION = 'v1.10.0';
 const $ = id => document.getElementById(id);
 const KIT = chronoKit();
 const { esc, fmtYear, fmtYearKo, fmtSpan } = KIT;
@@ -3129,6 +3155,7 @@ const HELP_STEPS = [
   { t: '학생 배포와 결과 집계', img: ['14_activity', '16_gradebook'], d: [
     '<b>🧑‍🏫 CLASS KIT</b>에서 학생용 타임라인 HTML(보기·검색만), 활동지 HTML(순서 맞추기·연도 맞히기), 과제용 HTML(타임라인 만들기)을 내려받는다.',
     '학생은 성명·학과·학번을 넣고 풀거나 만든 뒤 결과 JSON 파일을 제출한다.',
+    '웹 주소로 열었을 때는 학생용 타임라인·활동지 옆 <b>🔗 Share URL</b>로 같은 화면의 짧은 링크를 만들어 나눠 줄 수 있다. 사건을 고치면 링크를 다시 만든다.',
     '<b>학생 제출 파일 불러오기</b>로 여러 파일을 한꺼번에 넣으면 평균·학생별 점수·많이 틀린 사건 Top 10이 나온다. <b>CSV(엑셀) 다운로드 ↓</b>로 받는다.'] },
   { t: '공유 URL', img: ['18_share', '19_shared_view'], d: [
     '<b>🔗 공유 URL</b>을 누르면 타임라인만 압축해 링크 주소 안에 담는다. 강의 정보·API 키는 담지 않는다.',
@@ -3747,12 +3774,19 @@ function viewerRuntime(D, K) {
   dlg.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') $('pv').click(); if (e.key === 'ArrowRight') $('nx').click(); });
   render();
 }
-function downloadViewer(title = fileTitle(), list = events, subject = '') {
-  if (!list.length) return toast('내보낼 사건이 없습니다.', 'ng');
-  if (!aiCheckOK(list)) return;
+// 학생용 타임라인 HTML ↓ 와 🔗 Share URL 이 같은 내용을 쓰도록 한 곳에서 만듦 (null = 만들 수 없음, 안내는 이미 표시)
+function viewerPage(title = fileTitle(), list = events, subject = '') {
+  if (!list.length) return toast('내보낼 사건이 없습니다.', 'ng'), null;
+  if (!aiCheckOK(list)) return null;
   const sorted = KIT.sortEvents(list);
   const sub = `${subject && subject !== '교과목 미지정' ? subject + ' · ' : ''}사건 ${list.length}개 · ${fmtYearKo(sorted[0].start)} – ${fmtYearKo(Math.max(...list.map(KIT.endOf)))}`;
-  KIT.download(pageHTML({ title, sub, script: runtime(viewerRuntime, { events: list, tpl: ui.tpl }) }), `학생용타임라인_${KIT.safeName(title)}_${KIT.stamp()}.html`);
+  return { html: pageHTML({ title, sub, script: runtime(viewerRuntime, { events: list, tpl: ui.tpl }) }), title, sub: `${title} · ${sub}`,
+    note: '학생은 이 링크만 열면 읽기 전용 타임라인 화면(보기·검색·필터)이 바로 열립니다. 링크 내용은 만든 시점의 사건이며, 사건을 고치면 링크를 다시 만드세요.' };
+}
+function downloadViewer(title = fileTitle(), list = events, subject = '') {
+  const p = viewerPage(title, list, subject);
+  if (!p) return;
+  KIT.download(p.html, `학생용타임라인_${KIT.safeName(title)}_${KIT.stamp()}.html`);
   toast('학생용 타임라인 HTML을 내려받았습니다.');
 }
 
@@ -3918,20 +3952,84 @@ function activityRuntime(D, K) {
   };
   addEventListener('beforeunload', e => { if ((student && !result) || (result && !saved)) { e.preventDefault(); e.returnValue = ''; } });
 }
-function downloadActivity() {
+function activityPage() {
   const pool = KIT.sortEvents(visible());
   const seen = new Set(), distinct = pool.filter(e => !seen.has(e.start) && seen.add(e.start));
   const nO = Math.min(ui.actOrder, distinct.length), nY = Math.min(ui.actYears, pool.length);
   const order = nO >= 2 ? KIT.shuffle(distinct).slice(0, nO) : [];
   const years = KIT.shuffle(pool).slice(0, nY);
-  if (!order.length && !years.length) return toast('활동지에 넣을 사건이 부족합니다. 순서 문항(2개 이상) 또는 연도 문항 수를 고르세요.', 'ng');
-  if (!aiCheckOK([...order, ...years])) return;
+  if (!order.length && !years.length) return toast('활동지에 넣을 사건이 부족합니다. 순서 문항(2개 이상) 또는 연도 문항 수를 고르세요.', 'ng'), null;
+  if (!aiCheckOK([...order, ...years])) return null;
   const title = `${fileTitle()} — 활동지`;
   const data = { id: 'act' + Date.now().toString(36), title, tol: ui.actTol, order: order.map(slim), years: years.map(slim) };
-  KIT.download(pageHTML({ title, sub: `순서 맞추기 ${order.length}문항 · 연도 맞히기 ${years.length}문항 · 자동 채점`, script: runtime(activityRuntime, data), css: ACT_CSS }),
-    `활동지_${KIT.safeName(fileTitle())}_${KIT.stamp()}.html`);
+  const sub = `순서 맞추기 ${order.length}문항 · 연도 맞히기 ${years.length}문항 · 자동 채점`;
+  return { html: pageHTML({ title, sub, script: runtime(activityRuntime, data), css: ACT_CSS }), title, sub: `${title} · ${sub}`,
+    note: '학생은 이 링크만 열면 활동지(순서 맞추기·연도 맞히기)가 바로 열립니다. 문항은 링크를 만든 시점에 정해져 모든 학생이 같은 문항을 풉니다. 사건이나 문항 수를 고치면 링크를 다시 만드세요. 결과는 기존처럼 결과 파일(JSON)로 제출합니다.' };
+}
+function downloadActivity() {
+  const p = activityPage();
+  if (!p) return;
+  KIT.download(p.html, `활동지_${KIT.safeName(fileTitle())}_${KIT.stamp()}.html`);
   toast(`활동지 HTML을 내려받았습니다.${filtersOn() ? ' (지금 보이는 사건에서 출제)' : ''}`);
 }
+
+// ---------- 🔗 Share URL: 학생용 HTML을 서버(/api/page)에 올려 짧은 링크 만들기 ----------
+const SHARE_APP = '08', SHARE_KEY = 'edu10-share-' + SHARE_APP;
+let shareUrlNow = '', shareTitleNow = '';
+function shareHash(str) { // 빠른 문자열 해시(FNV-1a + 31배수 두 갈래)
+  let a = 0x811c9dc5, b = 0;
+  for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); a = Math.imul(a ^ c, 16777619); b = (Math.imul(b, 31) + c) | 0; }
+  return str.length.toString(36) + '-' + (a >>> 0).toString(36) + '-' + (b >>> 0).toString(36);
+}
+function shareMap() { try { const m = JSON.parse(localStorage.getItem(SHARE_KEY) || '{}'); return m && typeof m === 'object' ? m : {}; } catch { return {}; } }
+function shareRemember(k, url) {
+  try {
+    const m = shareMap(); delete m[k]; m[k] = url;
+    const ks = Object.keys(m); while (ks.length > 50) delete m[ks.shift()];
+    localStorage.setItem(SHARE_KEY, JSON.stringify(m));
+  } catch {}
+}
+async function makeShortLink(btn, build) {
+  if (sharedMode) return;
+  const page = build();
+  if (!page) return;
+  if (!/^https?:$/.test(location.protocol)) return toast('짧은 링크는 웹 주소(Railway)로 열었을 때만 만들 수 있습니다. 학습용 HTML 파일을 내려받아 나눠 주세요.', 'ng');
+  const key = shareHash(page.html);
+  let url = shareMap()[key];
+  if (!url) {
+    const label = btn.textContent;
+    btn.disabled = true; btn.textContent = '만드는 중…';
+    try {
+      if (new Blob([page.html]).size > 10 * 1024 * 1024) throw new Error('HTML이 10MB를 넘습니다');
+      const res = await fetch(location.origin + '/api/page', { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ app: SHARE_APP, title: page.title, html: page.html }) });
+      let d = null; try { d = await res.json(); } catch {}
+      if (!res.ok || !d?.url) throw new Error(d?.error || `서버 응답 ${res.status}`);
+      url = d.url; shareRemember(key, url);
+    } catch (e) {
+      return toast(`공유 링크를 만들지 못했습니다: ${e?.message || e}. 학습용 HTML 파일을 내려받아 나눠 주세요.`, 'ng');
+    } finally { btn.disabled = false; btn.textContent = label; }
+  }
+  shareUrlNow = url; shareTitleNow = page.title;
+  $('slSub').textContent = page.sub;
+  $('slNote').textContent = page.note;
+  $('slUrl').value = url;
+  $('slCopy').textContent = '링크 복사';
+  $('slNative').classList.toggle('hidden', !navigator.share);
+  $('slDlg').showModal();
+  $('slUrl').select();
+}
+$('shareViewer').onclick = () => makeShortLink($('shareViewer'), () => viewerPage());
+$('shareActivity').onclick = () => makeShortLink($('shareActivity'), activityPage);
+$('slUrl').addEventListener('click', () => $('slUrl').select());
+$('slCopy').onclick = async () => {
+  try { await navigator.clipboard.writeText(shareUrlNow); }
+  catch { $('slUrl').select(); document.execCommand('copy'); }
+  $('slCopy').textContent = '✔ 복사됨';
+  setTimeout(() => { $('slCopy').textContent = '링크 복사'; }, 1600);
+};
+$('slOpen').onclick = () => { if (shareUrlNow) window.open(shareUrlNow, '_blank', 'noopener'); };
+$('slNative').onclick = () => navigator.share({ title: shareTitleNow, url: shareUrlNow }).catch(() => {});
 
 // ======================================================================
 // ③ 과제용 "타임라인 만들기" HTML: 학생이 만든 타임라인을 JSON으로 제출

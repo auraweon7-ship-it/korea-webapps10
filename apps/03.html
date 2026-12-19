@@ -212,6 +212,41 @@
   .ed-row { border-radius: 1.4rem; padding: .9rem; background: var(--face); box-shadow: var(--raise-sm); border: 1px solid rgba(0,0,0,.04); }
   .spinner { display: inline-block; border: 2px solid currentColor; border-right-color: transparent; border-radius: 9999px; width: .95rem; height: .95rem; animation: spin .7s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
+  /* ---------- 카드 제작 모션: 새 카드 딜링·생성 중 스켈레톤·완료 강조 (움직임 줄이기 → 정지) ---------- */
+  #cardWrap { position: relative; }
+  .deal { position: absolute; inset: 0; border-radius: 2rem; background: var(--face); border: 1px solid rgba(0,0,0,.05); box-shadow: var(--raise-lg);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem; padding: 1.5rem; text-align: center; overflow: hidden; will-change: transform, opacity; }
+  .deal .d-emo { font-size: 2.6rem; line-height: 1; }
+  .deal .d-term { font-weight: 800; font-size: 1.15rem; max-width: 90%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .deal::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.65) 48%, transparent 66%); transform: translateX(-120%); animation: deal-sheen .7s .15s ease-out forwards; }
+  @keyframes deal-sheen { to { transform: translateX(120%); } }
+  .gen-stage { position: absolute; inset: 0; z-index: 8; border-radius: 2rem; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.4rem; overflow: hidden; }
+  .gen-stage.hidden { display: none; }
+  .skel-deck { position: relative; width: min(74%, 22rem); aspect-ratio: 4 / 3; perspective: 1200px; }
+  .skel { position: absolute; inset: 0; border-radius: 1.6rem; background: var(--face); box-shadow: var(--raise); border: 1px solid rgba(0,0,0,.04); padding: 1.3rem;
+    display: flex; flex-direction: column; gap: .7rem; opacity: 0; animation: skel-deal 2.4s cubic-bezier(.2,.9,.3,1) infinite; }
+  .skel:nth-child(2) { animation-delay: .8s; } .skel:nth-child(3) { animation-delay: 1.6s; }
+  .skel i { display: block; height: .8rem; border-radius: 9999px; background: linear-gradient(90deg, rgba(0,0,0,.06) 25%, rgba(255,255,255,.9) 45%, rgba(0,0,0,.06) 65%); background-size: 300% 100%; animation: shimmer 1.3s linear infinite; }
+  .skel i:first-child { width: 2.6rem; height: 2.6rem; border-radius: .9rem; } .skel i:nth-child(2) { width: 62%; height: 1.1rem; } .skel i:nth-child(3) { width: 92%; } .skel i:nth-child(4) { width: 78%; } .skel i:nth-child(5) { width: 54%; }
+  @keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+  @keyframes skel-deal {
+    0% { opacity: 0; transform: translate(-46%, 38%) rotate(-16deg) rotateY(50deg) scale(.7); }
+    22% { opacity: 1; transform: translate(0, 0) rotate(-2deg) scale(1); }
+    70% { opacity: 1; transform: translate(0, -4%) rotate(1deg) scale(1); }
+    100% { opacity: 0; transform: translate(40%, -10%) rotate(10deg) scale(.9); } }
+  .gen-label { font-size: .8rem; font-weight: 600; color: var(--mute); }
+  .gen-label b { color: var(--ink); }
+  #genSkel { display: flex; flex-wrap: wrap; gap: .35rem; justify-content: center; }
+  #genSkel.hidden { display: none; }
+  #genSkel span { width: 1.3rem; height: 1.7rem; border-radius: .4rem; background: var(--sunk); box-shadow: var(--press); transition: background .3s, box-shadow .3s; }
+  #genSkel span.on { background: var(--face); box-shadow: var(--raise-sm); animation: mini-pop .45s cubic-bezier(.2,1.3,.35,1); }
+  @keyframes mini-pop { from { transform: translateY(6px) rotate(-12deg) scale(.6); } }
+  .bump { display: inline-block; animation: bump .6s cubic-bezier(.2,1.3,.35,1); }
+  @keyframes bump { 35% { transform: scale(1.28); color: rgb(var(--ok)); } }
+  @media (prefers-reduced-motion: reduce) {
+    .skel { animation: none; opacity: 1; } .skel:nth-child(n+2) { display: none; } .skel i { animation: none; }
+    .deal::after, #genSkel span.on, .bump { animation: none; }
+  }
   #toast { transition: opacity .25s, transform .25s; }
   #toast.hide { opacity: 0; transform: translate(-50%, .5rem); pointer-events: none; }
   .drop.dragging { box-shadow: var(--focus) !important; }
@@ -405,6 +440,7 @@
         </div>
       </div>
       <button id="generateBtn" type="button" class="pill pill-dark w-full py-3.5 text-sm font-semibold">카드 생성 →</button>
+      <div id="genSkel" class="hidden" aria-hidden="true"></div>
       <p id="genError" class="hidden rounded-2xl px-3 py-2 text-xs glass-ng" role="alert"></p>
 
     </div>
@@ -428,6 +464,7 @@
         <button type="button" class="pill px-3 py-1.5 text-[11px]" data-deck="edit">✏️ 카드 편집</button>
         <button type="button" class="pill px-3 py-1.5 text-[11px]" data-deck="history">🗂 히스토리 저장</button>
         <button type="button" class="pill px-3 py-1.5 text-[11px]" data-deck="html" title="학생이 파일만 열어 학습하고 결과 JSON을 제출">🎓 학습용 HTML ↓</button>
+        <button type="button" id="shareBtn" class="pill px-3 py-1.5 text-[11px]" data-deck="share" title="학생이 링크만 열면 바로 쓰는 학습용 화면 주소 만들기">🔗 Share URL</button>
         <button type="button" class="pill px-3 py-1.5 text-[11px]" data-deck="reset" title="암기·재학습 기록을 모두 미학습으로">↺ 기록 초기화</button>
       </div>
     </div>
@@ -486,6 +523,10 @@
           </div>
         </div></div>
         <div id="fx" class="fx" aria-hidden="true"></div>
+      </div>
+      <div id="genStage" class="gen-stage hidden" aria-hidden="true">
+        <div class="skel-deck"><div class="skel"><i></i><i></i><i></i><i></i><i></i></div><div class="skel"><i></i><i></i><i></i><i></i><i></i></div><div class="skel"><i></i><i></i><i></i><i></i><i></i></div></div>
+        <p class="gen-label">카드를 만드는 중… <b id="genStageNow" class="font-disp">0</b> / <b id="genStageAll" class="font-disp">0</b>장</p>
       </div>
       <div id="emptyCard" class="hidden glass rounded-[2rem] h-[28rem] sm:h-[29rem] p-6 flex flex-col items-center justify-center gap-4 text-center">
         <p id="emptyMsg" class="text-sm font-medium leading-7"></p>
@@ -642,6 +683,25 @@
   </form>
 </dialog>
 
+<!-- 모달: 공유 링크 (학습용 화면 짧은 주소) -->
+<dialog id="shareDlg" class="modal sm" aria-labelledby="shareTitle">
+  <form method="dialog" class="modal-in">
+    <div class="modal-head"><div class="min-w-0"><p id="shareTitle" class="font-disp text-sm font-semibold">🔗 SHARE URL <span class="font-sans font-medium text-mute">—— 학습용 화면 공유 링크</span></p>
+      <p id="shareSub" class="text-xs text-mute mt-0.5 truncate"></p></div>
+      <button value="cancel" class="pill icon-btn ml-auto" aria-label="닫기">✕</button></div>
+    <div class="modal-body space-y-3 text-[13px] leading-6">
+      <input id="shareUrl" type="text" class="field font-disp" readonly aria-label="공유 링크 주소">
+      <p class="text-xs text-mute leading-5">학생은 이 링크만 열면 학습용 화면이 바로 열립니다. 링크 내용은 만든 시점의 카드이며, 카드를 고치면 링크를 다시 만드세요. 학습 결과는 기존처럼 결과 파일로 제출합니다.</p>
+    </div>
+    <div class="modal-foot">
+      <button value="cancel" class="pill px-4 py-2 text-sm mr-auto">닫기</button>
+      <button id="shareNative" type="button" class="pill px-4 py-2 text-sm hidden">공유…</button>
+      <button id="shareOpen" type="button" class="pill px-4 py-2 text-sm">새 탭에서 열기</button>
+      <button id="shareCopy" type="button" class="pill pill-dark px-4 py-2 text-sm font-semibold">링크 복사</button>
+    </div>
+  </form>
+</dialog>
+
 <!-- 모달: 확인 -->
 <dialog id="confirmDlg" class="modal sm" aria-labelledby="confirmMsg">
   <form method="dialog" class="modal-in">
@@ -667,6 +727,8 @@
 
 <script>
 // 화면·내려받는 파일에 표시되는 앱 버전. 수정할 때마다 올림: 새 기능 → 둘째 자리, 고침·디자인 → 셋째 자리
+// v1.20.0 카드 제작 모션: 새 카드가 카드 자리로 차례로 날아와 쌓이고 첫 장이 3D로 뒤집혀 나타남(AI 생성·일괄 등록·샘플·편집기 추가), AI 생성 중 반짝이는 빈 카드 딜링·진행 미니 카드, 완료 시 장수 강조, 편집기 행 추가·삭제 애니메이션
+// v1.19.0 DECK 도구에 🔗 Share URL: 학습용 HTML을 서버에 올려 학생용 짧은 링크 만들기(같은 내용은 링크 재사용, 복사·새 탭·공유)
 // v1.18.0 DECK HISTORY를 화면 맨 아래 전체 너비로 옮기고 9열(일시·교과목·주차·문항·열기·HTML·결과·수정·삭제)로 통일: 주차 선택 저장, 결과 버튼으로 그 덱의 학생 결과만 STUDY REPORT에 표시
 // v1.17.0 헤더에 사용법 팝업 추가(8단계 설명 + 작은 화면 캡처 내장), 휴대폰에서는 아이콘 버튼
 // v1.16.1 전체보기(강의용): 카드 내용을 빈 공간 없이 채우도록 자동 확대(앞면 최대 1.6배·뒷면 2.4배), 요소 간격 넓힘
@@ -692,7 +754,7 @@
 // v1.2.0  STEP 3 복습 필터·섞기·앞뒤 바꾸기·단축키·스와이프·약한 카드 우선·AI 추가 설명·TTS·여러 덱
 // v1.1.0  STEP 2 AI 설정(Claude·OpenAI·Gemini)·연결 확인·카드 자동 생성·키 저장·COURSE INFO
 // v1.0.0  STEP 1 기본 골격: 3D 플래시카드·암기 완료/재학습·진도율·CSV 일괄 등록·샘플 10장
-const APP_VERSION = 'v1.18.0';
+const APP_VERSION = 'v1.20.0';
 const PROVIDERS = {
   claude: { name: 'Claude', model: 'claude-sonnet-5-5', placeholder: 'sk-ant-...' },
   openai: { name: 'OpenAI', model: 'gpt-4.1', placeholder: 'sk-...' },
@@ -1302,6 +1364,7 @@ const HELP_STEPS = [
   { t: '카드 만들기', img: ['03_card_maker', '04_import'], d: [
     '<b>✨ AI CARD MAKER</b>의 <b>LECTURE NOTE</b>에 강의 노트를 붙여 넣거나, <b>TOPIC</b>에 주제만 입력한다. <b>샘플 노트 넣기</b>로 예시를 넣어 볼 수 있다.',
     '<b>카드 수</b>(5~100장)와 <b>설명 분량</b>(짧게·보통·자세히·아주 자세히)을 고르고 <b>카드 생성 →</b>을 누른다. 설명은 개조식으로, 이모지·표·흐름도·차트와 함께 만들어진다.',
+    '만드는 동안 카드 자리에 반짝이는 빈 카드가 차례로 놓이고 버튼 아래 미니 카드가 진행만큼 채워진다. 다 만들면 새 카드가 카드 자리로 날아와 쌓이고 첫 장이 뒤집혀 나타난다(일괄 등록·샘플·카드 추가도 같음, 움직임 줄이기 설정이면 생략).',
     '이미 정리한 용어가 있으면 덱 도구의 <b>📥 일괄 등록</b>에 "용어, 설명, 예문"을 한 줄에 한 장씩 붙여 넣는다.'] },
   { t: '카드 학습', img: ['05_study_front'], d: [
     '카드를 누르거나 <kbd>Space</kbd>를 눌러 앞면(용어)과 뒷면(설명)을 뒤집는다. 첫 장은 주제와 교과 정보를 담은 표지 카드이다.',
@@ -1324,6 +1387,7 @@ const HELP_STEPS = [
     '<b>＋ ✎ ✕</b>로 과목·주차별 덱을 만들고, 이름을 바꾸고, 지운다.'] },
   { t: '학생 배포와 학습 집계', img: ['13_student_study', '14_report'], d: [
     '<b>🎓 학습용 HTML ↓</b>로 파일을 내려받아 LMS에 올린다. 학생은 성명·학과·학번을 입력하고 학습한다. 진도율·재학습 횟수·학습 시간이 기록된다.',
+    '<b>🔗 Share URL</b>을 누르면 파일 대신 학생이 바로 여는 짧은 링크가 만들어진다(웹 주소로 연 경우만). 링크 복사·새 탭에서 열기로 확인하고, 카드를 고친 뒤에는 링크를 다시 만든다.',
     '학생은 <b>결과 파일 저장(제출용 JSON)</b>으로 결과를 받아 제출한다.',
     '교수는 <b>📊 STUDY REPORT</b>의 <b>결과 파일 불러오기</b>에 제출 파일을 여러 개 넣어 평균 진도율, 학생별 학습 시간, 카드별 재학습 비율을 보고 <b>CSV ↓</b>로 내려받는다.'] },
 ];
@@ -1661,6 +1725,7 @@ ${VIS_SHAPES}
 {"title":"덱 제목(과목·주제를 담은 짧은 이름)","cards":[{"term":"","desc":"","example":"","emoji":"","visuals":[{}]}]}`;
   const btn = $('generateBtn');
   btn.disabled = true;
+  genMotion.start(n);
   const who = HOST.sample ? 'Claude' : PROVIDERS[provider].name;
   try {
     const cards = [];
@@ -1674,17 +1739,21 @@ ${VIS_SHAPES}
       const got = (Array.isArray(d.cards) ? d.cards : []).filter(c => c && c.term && c.desc && !seen.has(c.term)).slice(0, count);
       if (!got.length) break;
       cards.push(...got.map(c => newCard(c.term, c.desc, c.example, c.emoji, c.visuals || c.visual)));
+      genMotion.set(cards.length);
     }
     if (!cards.length) throw new Error('카드를 만들지 못했습니다. 노트 내용을 늘리거나 다시 시도하세요.');
     if (cards.length < n) toast(`요청한 ${n}장 중 ${cards.length}장만 만들었습니다. 노트 내용이 부족하면 줄어들 수 있습니다.`);
     const deck = { id: uid(), name: String(title || topic || '새 덱').slice(0, 60), subject: course.course, historyId: null, sample: false, created: Date.now(), cards };
     decks.push(deck);
+    genMotion.stop();
     selectDeck(deck.id);
+    dealIn(cards);
     toast(`✔ 카드 ${cards.length}장으로 새 덱 "${deck.name}"을 만들었습니다.`);
     if (window.innerWidth < 1024) $('studyArea').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   } catch (err) {
     showErr(`✘ 카드 생성 실패 — ${err.message}`);
   } finally {
+    genMotion.stop();
     btn.disabled = false;
     btn.textContent = '카드 생성 →';
   }
@@ -1743,6 +1812,10 @@ async function deckAction(act) {
   else if (act === 'html') {
     if (!deck.cards.length) return toast('카드가 없는 덱은 내려받을 수 없습니다.');
     downloadStudyHtml(deckSource(deck));
+  } else if (act === 'share') {
+    if (!deck.cards.length) return toast('카드가 없는 덱은 공유할 수 없습니다.');
+    const src = deckSource(deck);
+    shareStudyPage({ app: '03', btn: $('shareBtn'), title: src.title, count: `카드 ${src.cards.length}장`, html: buildStudyHtml(src), notify: toast });
   } else if (act === 'reset') {
     if (!(await confirmBox(`"${deck.name}"의 암기·재학습 기록을 모두 지우고 미학습으로 돌릴까요?`))) return;
     deck.cards.forEach(c => { c.status = 'new'; c.again = 0; });
@@ -1950,6 +2023,83 @@ function countTo(n) {
   pctRaf = requestAnimationFrame(step);
 }
 
+// ---------- 카드 제작 모션: 새로 만든 카드만 (다시 그릴 때마다 움직이지 않음) ----------
+function bumpCount() {
+  [$('posAll'), $('progPct')].forEach(el => { if (!el) return; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); });
+}
+// 새 카드(최대 8장)가 차례로 카드 자리로 날아와 쌓인 뒤 사라지고, reveal이면 첫 장이 3D로 뒤집혀 나타남
+function dealIn(cards, reveal = true) {
+  const fresh = (cards || []).filter(Boolean);
+  if (!fresh.length) return;
+  const scene = $('scene');
+  if (RM.matches || scene.classList.contains('hidden') || !scene.offsetWidth) { if (reveal) enterCard(0); bumpCount(); return; }
+  const fx = $('fx'), k = Math.min(fresh.length, 8), step = Math.min(70, Math.round(420 / k)), dur = 560, total = dur + (k - 1) * step;
+  fx.querySelectorAll('.deal').forEach(el => el.remove());
+  for (let i = 0; i < k; i++) {
+    const c = fresh[i], el = document.createElement('div'), side = i % 2 ? 1 : -1;
+    el.className = 'deal';
+    el.innerHTML = `${c.emoji ? `<span class="d-emo">${esc(c.emoji)}</span>` : ''}<span class="d-term">${esc(c.term || '')}</span>`;
+    fx.appendChild(el);
+    const rest = `perspective(1400px) translate(${((i - (k - 1) / 2) * 3).toFixed(1)}px, ${-i * 2}px) rotate(${side * (1 + i % 3)}deg)`;
+    done(el.animate([
+      { transform: `perspective(1400px) translate(${-60 + side * 8}%, 55%) rotate(${-22 + i * 4}deg) rotateY(70deg) scale(.55)`, opacity: 0 },
+      { opacity: 1, offset: .3 },
+      { transform: rest, opacity: 1, offset: .78 },
+      { transform: `${rest} scale(.97)`, opacity: 0 }],
+      { duration: dur + (k - 1 - i) * step, delay: i * step, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'backwards' })).then(() => el.remove());
+  }
+  setTimeout(() => {
+    bumpCount();
+    if (!reveal) return;
+    for (let i = 0; i < 10; i++) {
+      const p = document.createElement('i');
+      p.className = 'spark';
+      fx.appendChild(p);
+      const a = Math.random() * Math.PI * 2, dist = 60 + Math.random() * 70;
+      done(p.animate([{ transform: 'translate(-50%,-50%) scale(.8)', opacity: .9 },
+        { transform: `translate(calc(-50% + ${Math.cos(a) * dist}px), calc(-50% + ${Math.sin(a) * dist}px)) scale(0)`, opacity: 0 }],
+        { duration: 600 + Math.random() * 250, easing: 'cubic-bezier(.1,.8,.3,1)' })).then(() => p.remove());
+    }
+  }, total - 120);
+  if (!reveal || !view.length) return;
+  stopMotion();
+  const at = total - 240;
+  visFace().animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, delay: at, easing: 'ease-out', fill: 'backwards' });
+  $('mover').animate([{ transform: 'translateY(14px) rotateY(-95deg) scale(.9)' }, { transform: 'none' }], { duration: 620, delay: at, easing: SPRING, fill: 'backwards' });
+}
+// AI 생성 중: 카드 자리에 반짝이는 빈 카드 딜링 + 버튼 아래 진행 미니 카드
+const genMotion = {
+  start(n) {
+    $('genStageAll').textContent = n; $('genStageNow').textContent = 0;
+    $('genSkel').innerHTML = '<span></span>'.repeat(Math.min(n, 20));
+    $('genSkel').dataset.n = n;
+    $('genStage').classList.remove('hidden'); $('genSkel').classList.remove('hidden');
+  },
+  set(got) {
+    $('genStageNow').textContent = got;
+    const spans = [...$('genSkel').children], on = Math.round(got / (Number($('genSkel').dataset.n) || 1) * spans.length);
+    spans.forEach((sp, i) => sp.classList.toggle('on', i < on));
+  },
+  stop() { $('genStage').classList.add('hidden'); $('genSkel').classList.add('hidden'); $('genSkel').innerHTML = ''; }
+};
+// 카드 편집기: 추가한 행은 펼쳐지며 들어오고, 삭제한 행은 접히며 사라짐
+const ED_EASE = 'cubic-bezier(.2,.9,.3,1)';
+function edRowFrames(row) {
+  const cs = getComputedStyle(row);
+  return [{ height: '0px', paddingTop: '0px', paddingBottom: '0px', marginTop: '0px', opacity: 0, transform: 'translateY(-8px) scale(.97)' },
+    { height: `${row.offsetHeight}px`, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, marginTop: cs.marginTop, opacity: 1, transform: 'none' }];
+}
+function edRowIn(row) {
+  if (!row || RM.matches) return;
+  row.style.overflow = 'hidden';
+  done(row.animate(edRowFrames(row), { duration: 380, easing: ED_EASE })).then(() => { row.style.overflow = ''; });
+}
+function edRowOut(row) {
+  if (!row || RM.matches) return Promise.resolve();
+  row.style.overflow = 'hidden';
+  return done(row.animate(edRowFrames(row).reverse(), { duration: 300, easing: 'ease-in', fill: 'forwards' }));
+}
+
 const flip = () => {
   if (!view.length) return;
   setFlipped(!flipped);
@@ -2048,7 +2198,7 @@ $('scene').addEventListener('click', e => {
 $('emptyCard').addEventListener('click', e => {
   const a = e.target.closest('[data-empty]')?.dataset.empty;
   if (a === 'import') openImport();
-  else if (a === 'sample') { cur().cards.push(...sampleCards()); buildView(); refreshAll(); saveData(); }
+  else if (a === 'sample') { const add = sampleCards(); cur().cards.push(...add); buildView(); refreshAll(); saveData(); dealIn(add); }
   else if (a === 'ai') { showTab('note'); $('genArea').scrollIntoView(); $('lecture').focus(); }
   else if (a === 'all') setFilter('all');
 });
@@ -2221,14 +2371,17 @@ $('importDo').onclick = async () => {
     const d = { id: uid(), name, subject: course.course, historyId: null, sample: false, created: Date.now(), cards };
     decks.push(d);
     selectDeck(d.id);
+    dealIn(cards);
   } else {
     const deck = cur();
     if (mode === 'replace' && deck.cards.length && !(await confirmBox(`"${deck.name}"의 카드 ${deck.cards.length}장을 지우고 ${cards.length}장으로 바꿀까요?`))) return;
+    const wasEmpty = !view.length;
     deck.cards = mode === 'replace' ? cards : [...deck.cards, ...cards];
     deck.sample = false;
     buildView();
     refreshAll();
     saveData();
+    dealIn(cards, mode === 'replace' || wasEmpty);
   }
   toast(`✔ 카드 ${cards.length}장을 등록했습니다.`);
 };
@@ -2272,9 +2425,10 @@ $('editList').addEventListener('input', e => {
   const f = e.target.dataset.f, row = e.target.closest('[data-i]');
   if (f && row) draft[row.dataset.i][f] = e.target.value;
 });
+let edBusy = false;
 $('editList').addEventListener('click', async e => {
   const b = e.target.closest('[data-ed]');
-  if (!b) return;
+  if (!b || edBusy) return;
   const i = Number(b.closest('[data-i]').dataset.i), act = b.dataset.ed;
   if (act === 'up' || act === 'down') {
     const j = act === 'up' ? i - 1 : i + 1;
@@ -2285,6 +2439,8 @@ $('editList').addEventListener('click', async e => {
     draft[i].visual = null;
     renderEditor();
   } else if (act === 'del') {
+    edBusy = true;
+    try { await edRowOut(b.closest('[data-i]')); } finally { edBusy = false; }
     draft.splice(i, 1);
     renderEditor();
   } else if (act === 'ai') regenCard(i);
@@ -2292,12 +2448,20 @@ $('editList').addEventListener('click', async e => {
 // 편집기 입력칸에서 Enter를 눌러도 모달이 닫히지 않게
 $('editList').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.preventDefault(); });
 $('askInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('askDlg').close('ok'); } });
-$('editAdd').onclick = () => { draft.push(newCard('', '')); renderEditor(draft.length - 1); };
+$('editAdd').onclick = () => {
+  if (edBusy) return;
+  draft.push(newCard('', ''));
+  renderEditor(draft.length - 1);
+  const row = $('editList').querySelector(`[data-i="${draft.length - 1}"]`);
+  row?.scrollIntoView({ block: 'nearest', behavior: RM.matches ? 'auto' : 'smooth' });
+  edRowIn(row);
+};
 $('editSave').onclick = () => {
   const deck = cur();
   const cleaned = draft.filter(c => c.term.trim() && c.desc.trim());
   const dropped = draft.length - cleaned.length;
   const old = new Map(deck.cards.map(c => [c.id, c]));
+  const fresh = cleaned.filter(c => !old.has(c.id));
   deck.cards = cleaned.map(c => {
     const o = old.get(c.id);
     const changed = o && (o.term !== c.term.trim() || o.desc !== c.desc.trim());
@@ -2311,6 +2475,7 @@ $('editSave').onclick = () => {
   buildView(view[pos]);
   refreshAll();
   saveData();
+  dealIn(fresh, !old.size);
   toast(`✔ 카드 ${deck.cards.length}장을 저장했습니다.${dropped ? ` (용어·설명이 빈 ${dropped}장은 뺐습니다)` : ''}${h ? ' 히스토리에도 반영했습니다.' : ''}`);
 };
 // AI로 한 장만 다시 만들기: 용어는 유지하고 설명·예문을 새로
@@ -2853,6 +3018,55 @@ ${fitFaces.toString()}
 async function downloadStudyHtml(src) {
   if (await download(buildStudyHtml(src), `학습용_${cleanName(src.title)}.html`)) toast('🎓 학습용 HTML을 내려받았습니다. 학생에게 이 파일을 나눠 주세요.');
 }
+
+// ---------- 🔗 Share URL: 학습용 HTML을 같은 서버(/api/page)에 올려 짧은 링크 만들기 ----------
+const shareHash = str => { let h1 = 0x811c9dc5, h2 = 0x9e3779b9; for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619); h2 = Math.imul(h2 ^ c, 2246822507); } return (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36) + str.length.toString(36); };
+function shareMap(app) { try { return JSON.parse(localStorage.getItem(`edu10-share-${app}`) || '{}') || {}; } catch { return {}; } }
+function shareRemember(app, key, url) {
+  const m = shareMap(app); delete m[key]; m[key] = url;
+  const ks = Object.keys(m); ks.slice(0, Math.max(0, ks.length - 50)).forEach(k => delete m[k]);
+  try { localStorage.setItem(`edu10-share-${app}`, JSON.stringify(m)); } catch {}
+}
+async function shareStudyPage({ app, btn, title, count, html, notify }) {
+  if (!/^https?:$/.test(location.protocol)) return notify('짧은 링크는 웹 주소(Railway)로 열었을 때만 만들 수 있습니다. 학습용 HTML 파일을 내려받아 나눠 주세요.');
+  if (btn?.disabled) return;
+  const key = shareHash(html);
+  let url = shareMap(app)[key];
+  if (!url) {
+    const label = btn ? btn.innerHTML : '';
+    if (btn) { btn.disabled = true; btn.textContent = '만드는 중…'; }
+    try {
+      const r = await fetch(location.origin + '/api/page', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ app, title, html }) });
+      let j = null; try { j = await r.json(); } catch {}
+      if (!r.ok || !j?.url) throw new Error(j?.error || `HTTP ${r.status}`);
+      url = j.url;
+      shareRemember(app, key, url);
+    } catch (e) {
+      return notify(`공유 링크를 만들지 못했습니다: ${e?.message || e}. 학습용 HTML 파일을 내려받아 나눠 주세요.`);
+    } finally { if (btn) { btn.disabled = false; btn.innerHTML = label; } }
+  }
+  openShareDlg(url, title, count);
+}
+function openShareDlg(url, title, count) {
+  const dlg = $('shareDlg');
+  $('shareSub').textContent = [title, count].filter(Boolean).join(' · ');
+  $('shareUrl').value = url;
+  $('shareCopy').textContent = '링크 복사';
+  $('shareNative').classList.toggle('hidden', !navigator.share);
+  if (!dlg.open) dlg.showModal();
+  $('shareUrl').focus(); $('shareUrl').select();
+}
+$('shareUrl').onclick = e => e.target.select();
+$('shareCopy').onclick = async () => {
+  const v = $('shareUrl').value;
+  let ok = false;
+  try { await navigator.clipboard.writeText(v); ok = true; } catch {}
+  if (!ok) { $('shareUrl').select(); try { ok = document.execCommand('copy'); } catch {} }
+  $('shareCopy').textContent = ok ? '✔ 복사됨' : '복사 실패: 주소를 직접 복사하세요';
+};
+$('shareOpen').onclick = () => window.open($('shareUrl').value, '_blank', 'noopener');
+$('shareNative').onclick = () => navigator.share?.({ title: $('shareSub').textContent, url: $('shareUrl').value }).catch(() => {});
+$('shareDlg').addEventListener('click', e => { if (e.target === $('shareDlg')) $('shareDlg').close(); });
 
 // ---------- 학습 집계: 학생 결과 파일 여러 개 ----------
 let results = [], reportDeck = null; // reportDeck: 히스토리 「결과」로 고른 덱 { id, title } — 그 덱 결과만 표시

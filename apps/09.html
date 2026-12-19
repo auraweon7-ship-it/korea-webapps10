@@ -233,6 +233,7 @@
       <button id="saveHistoryBtn" type="button" class="pill px-3 py-1.5 text-[11px]" title="이 지도를 MAP HISTORY에 보관">히스토리 저장 ★</button>
       <button id="hwpxBtn" type="button" class="pill px-3 py-1.5 text-[11px]" title="한글(HWPX): 강의 정보 표 · 지도 이미지 · 개념·관계·메모 표">HWPX ↓</button>
       <button id="htmlSaveBtn" type="button" class="pill px-3 py-1.5 text-[11px]" title="지도만 담은 HTML 한 파일 (인터넷 없이 열림 · 노드를 누르면 메모)">HTML ↓</button>
+      <button id="shareUrlBtn" type="button" class="pill px-3 py-1.5 text-[11px]" title="학생이 링크만 열면 바로 쓰는 학습용 화면 주소 만들기">🔗 Share URL</button>
       <button id="shareBtn" type="button" class="pill px-3 py-1.5 text-[11px]" title="공유: HTML·이미지 보내기 · 링크·개요 복사 · 메일">공유 ↗</button>
       <button id="resetMapBtn" type="button" class="pill px-3 py-1.5 text-[11px] sm:ml-auto !text-[#b0362c]" title="지도를 비우고 새로 시작 (빈 지도 · 샘플 지도)">🗑 맵 초기화</button>
     </div>
@@ -2131,6 +2132,7 @@ const HWPX_TPL = {"header": "<?xml version='1.0' encoding='UTF-8'?><hh:head xmln
 </script>
 <script>
 // 화면·저장 파일에 표시되는 앱 버전. 수정할 때마다 올림: 새 기능 → 둘째 자리, 고침·디자인 → 셋째 자리
+// v1.18.0 🔗 Share URL: 지도 보기 HTML·학생 활동지 HTML을 서버(/api/page)에 올려 짧은 링크 만들기(복사·새 탭·공유, 같은 내용은 링크 다시 씀)
 // v1.17.0 MAP HISTORY를 화면 맨 아래 전체 너비로 옮기고 9열 통일(일시·교과목·주차·문항·열기·HTML·결과·수정·삭제), 표에서 주차 바로 바꾸기, 결과 → GRADEBOOK 집계
 // v1.16.0 헤더 날짜 왼쪽에 📖 사용법 팝업(8단계 설명 + 작은 화면 캡처 내장, ←/→ 키 이동)
 // v1.15.0 공유 링크 = 맵 영역만 보이는 보기 전용 화면(#view=): 보기·선 모양 바꾸기, 메모 보기, 편집기로 가져오기 · 예전 #map= 링크도 열림
@@ -2151,7 +2153,7 @@ const HWPX_TPL = {"header": "<?xml version='1.0' encoding='UTF-8'?><hh:head xmln
 // v1.2.0  STEP 3 편집: 자유/마인드맵/위계형 자동 정렬, 단축키, 영역 선택, 모양·크기·아이콘·접기, 개요 ↔ 지도, 자료에서 지도, AI 점검, 검색, 미니맵
 // v1.1.0  STEP 2 AI: Claude·OpenAI·Gemini, 연결 확인·모델 제안, AI 초안·가지 뻗기, 키 저장 끄기·삭제, COURSE INFO, 설정 내보내기/불러오기
 // v1.0.0  STEP 1 기본 골격: 무한 캔버스, 노드·연결·관계 이름, 8색, 메모 패널, 샘플 지도, 자동 저장, PNG 저장
-const APP_VERSION = 'v1.17.0';
+const APP_VERSION = 'v1.18.0';
 const APP_TITLE = '09 인터랙티브 개념 지도·마인드맵 제작기';
 
 const $ = id => document.getElementById(id);
@@ -2297,9 +2299,11 @@ const HELP_STEPS = [
     '<b>파일 저장 ↓</b>으로 지도를 .json 파일로 보관하고, <b>이미지 저장 ↓</b>으로 PNG·SVG·PDF를 내려받는다.',
     '<b>HTML ↓</b>은 맵 유형·선 모양을 골라 지도만 담은 HTML을 만들고, <b>HWPX ↓</b>는 한글 문서로 저장한다.',
     '<b>공유 ↗</b>에서 공유 링크 복사를 누르면 받은 사람은 맵 영역만 보이는 화면을 연다(웹 주소로 연 앱에서만 가능).',
+    '<b>🔗 Share URL</b>은 지도 보기 HTML을 서버에 올려 짧은 주소를 만든다. 학생은 링크만 열면 된다(웹 주소로 연 앱에서만 · 만든 시점의 내용이므로 고치면 다시 만든다).',
     '주차를 정해 <b>히스토리 저장 ★</b>을 누르면 화면 맨 아래 MAP HISTORY 표(일시·교과목·주차·문항·열기·HTML·결과·수정·삭제)에 쌓인다. 표에서 주차를 바로 바꿀 수 있고, <b>결과</b>는 📊 GRADEBOOK 집계를 연다. <b>학기 묶음 HTML ↓</b>·<b>전체 백업 ↓</b>으로 내려받는다.'] },
   { t: '학생 활동과 성적 집계', img: ['13_worksheet', '11_gradebook'], d: [
     '<b>🎒 CLASS ACTIVITY</b>에서 <b>학생 활동지 HTML ↓</b> 또는 <b>빈칸 개념 지도 ↓</b>를 내려받아 학생에게 나눠 준다.',
+    '활동지 창의 <b>🔗 Share URL</b>을 누르면 파일 대신 짧은 링크로 나눠 줄 수 있다. 학생은 링크만 열면 활동지가 바로 열리고, 결과는 기존처럼 제출 파일로 낸다.',
     '학생은 성명·학번을 넣고 지도를 그리거나 빈칸을 채운 뒤, 제출 파일을 저장해 낸다.',
     '<b>📊 GRADEBOOK</b>에 제출 파일을 여러 개 넣으면 평균·필수 개념 포함률·학생별 결과를 보여 준다.',
     'CSV로 내려받아 엑셀에서 열고, 학생별 AI 피드백을 만들어 돌려준다.'] },
@@ -4353,18 +4357,25 @@ function activityDialog(mode) {
         <div class="grid sm:grid-cols-2 gap-2 max-h-[38vh] overflow-y-auto p-1">${pickable.map(n => `<label class="check-row !py-2"><input type="checkbox" data-b="${n.id}" ${n.blank ? 'checked' : ''}><span class="text-sm">${esc(n.text)}</span></label>`).join('')}</div>
         <div class="mt-2 flex gap-2"><button type="button" class="pill px-3 py-1.5 text-[11px]" id="acAuto">2단계 개념 자동 선택</button><button type="button" class="pill px-3 py-1.5 text-[11px]" id="acNone">모두 해제</button></div></div>
       <p class="text-[11px] text-mute leading-relaxed">학생 화면에서는 고른 노드가 빈 칸으로 보이고, 학생이 쓴 답을 정답(노드 이름)과 “함께 인정할 답”에 견주어 자동 채점합니다. 띄어쓰기·기호는 무시합니다.</p>
-      <button type="button" id="acGo" class="pill pill-dark w-full py-3 text-sm">빈칸 개념 지도 HTML 만들기 ↓</button></div>`);
+      <div class="flex gap-2"><button type="button" id="acGo" class="pill pill-dark w-full py-3 text-sm">빈칸 개념 지도 HTML 만들기 ↓</button>
+        <button type="button" id="acShare" class="pill px-5 py-3 text-sm whitespace-nowrap" title="학생이 링크만 열면 바로 쓰는 학습용 화면 주소 만들기">🔗 Share URL</button></div></div>`);
     body.querySelector('#acAuto').onclick = () => body.querySelectorAll('[data-b]').forEach(c => { c.checked = (T.depth.get(c.dataset.b) || 0) === 2 || ((T.depth.get(c.dataset.b) || 0) === 1 && !(T.children.get(c.dataset.b) || []).length); });
     body.querySelector('#acNone').onclick = () => body.querySelectorAll('[data-b]').forEach(c => { c.checked = false; });
-    body.querySelector('#acGo').onclick = () => {
+    const makeAct = () => {
       const ids = [...body.querySelectorAll('[data-b]:checked')].map(c => c.dataset.b);
-      if (!ids.length) return toast('비울 노드를 하나 이상 고르세요.');
+      if (!ids.length) { toast('비울 노드를 하나 이상 고르세요.'); return null; }
       // 교수 지도에도 빈칸 표시를 반영
       const set = new Set(ids);
       engine.data().nodes.forEach(n => { if (!!n.blank !== set.has(n.id)) engine.update(n.id, { blank: set.has(n.id) }, 'blank'); });
       const map = engine.data(), key = {};
       map.nodes.forEach(n => { if (set.has(n.id)) { key[n.id] = { text: n.text, accept: n.accept }; n.text = ''; n.memo = ''; n.accept = ''; n.answer = ''; } n.collapsed = false; });
-      const act = { id: 'b' + Date.now().toString(36), mode: 'blank', title: body.querySelector('#acTitle').value.trim() || title0, instructions: body.querySelector('#acInst').value.trim(), center: root?.text || '', required: [], map, key };
+      return { id: 'b' + Date.now().toString(36), mode: 'blank', title: body.querySelector('#acTitle').value.trim() || title0, instructions: body.querySelector('#acInst').value.trim(), center: root?.text || '', required: [], map, key, count: `빈칸 ${ids.length}개` };
+    };
+    body.querySelector('#acShare').onclick = e => { const act = makeAct(); if (act) shareWorksheet(act, e.currentTarget); };
+    body.querySelector('#acGo').onclick = () => {
+      const act = makeAct();
+      if (!act) return;
+      const ids = Object.keys(act.key);
       downloadText(buildWorksheetHTML(act), `빈칸활동_${safeName(act.title)}.html`, 'text/html');
       closeModal();
       toast(`빈칸 ${ids.length}개짜리 활동지를 저장했습니다.`, 'ok');
@@ -4378,19 +4389,29 @@ function activityDialog(mode) {
         <textarea id="acReq" rows="6" class="field !rounded-2xl leading-relaxed">${esc(lvl1.join('\n'))}</textarea></label>
       <div class="flex flex-wrap gap-2"><button type="button" class="pill px-3 py-1.5 text-[11px]" id="acAll">지도의 모든 개념 넣기</button><button type="button" class="pill px-3 py-1.5 text-[11px]" id="acL1">1단계 개념만</button></div>
       <label class="block"><span class="block text-xs font-bold mb-1.5">안내 문구 <span class="font-normal text-mute">(선택)</span></span><input id="acInst" class="field" placeholder="예: 필수 개념을 모두 넣고, 관계 이름을 붙여 연결하세요."></label>
-      <button type="button" id="acGo" class="pill pill-dark w-full py-3 text-sm">학생 활동지 HTML 만들기 ↓</button></div>`);
+      <div class="flex gap-2"><button type="button" id="acGo" class="pill pill-dark w-full py-3 text-sm">학생 활동지 HTML 만들기 ↓</button>
+        <button type="button" id="acShare" class="pill px-5 py-3 text-sm whitespace-nowrap" title="학생이 링크만 열면 바로 쓰는 학습용 화면 주소 만들기">🔗 Share URL</button></div></div>`);
     body.querySelector('#acAll').onclick = () => { body.querySelector('#acReq').value = d.nodes.filter(n => n.id !== engine.rootId).map(n => n.text).join('\n'); };
     body.querySelector('#acL1').onclick = () => { body.querySelector('#acReq').value = lvl1.join('\n'); };
-    body.querySelector('#acGo').onclick = () => {
+    const makeAct = () => {
       const center = body.querySelector('#acCenter').value.trim() || '중심 개념';
       const required = [...new Set(body.querySelector('#acReq').value.split('\n').map(s => s.trim()).filter(Boolean))];
       const map = { nodes: [{ id: 'root', text: center, x: 0, y: 0, color: 0, shape: 'rounded', size: 'l' }], edges: [], rootId: 'root', layout: 'free' };
-      const act = { id: 'f' + Date.now().toString(36), mode: 'free', title: body.querySelector('#acTitle').value.trim() || title0, instructions: body.querySelector('#acInst').value.trim(), center, required, map };
+      return { id: 'f' + Date.now().toString(36), mode: 'free', title: body.querySelector('#acTitle').value.trim() || title0, instructions: body.querySelector('#acInst').value.trim(), center, required, map, count: `필수 개념 ${required.length}개` };
+    };
+    body.querySelector('#acShare').onclick = e => shareWorksheet(makeAct(), e.currentTarget);
+    body.querySelector('#acGo').onclick = () => {
+      const act = makeAct();
       downloadText(buildWorksheetHTML(act), `활동지_${safeName(act.title)}.html`, 'text/html');
       closeModal();
       toast('학생 활동지 HTML을 저장했습니다.', 'ok');
     };
   }
+}
+// 학생 활동지 공유 — 내려받기와 같은 buildWorksheetHTML(act) · 링크 재사용 판단에서는 매번 바뀌는 활동 번호를 뺌
+function shareWorksheet(act, btn) {
+  return shareHtmlUrl({ title: `${act.title} — 학생 활동지`, html: buildWorksheetHTML(act), key: buildWorksheetHTML({ ...act, id: '' }), count: act.count, btn,
+    note: '학생은 이 링크만 열면 학습용 활동지 화면이 바로 열립니다. 링크 내용은 만든 시점의 내용이며, 활동 내용을 고치면 링크를 다시 만드세요. 결과는 기존처럼 결과 파일(제출 JSON)로 제출합니다.' });
 }
 $('actFreeBtn').onclick = () => activityDialog('free');
 $('actBlankBtn').onclick = () => activityDialog('blank');
@@ -4720,13 +4741,81 @@ $('htmlSaveBtn').onclick = () => {
     <div><p class="text-xs font-bold mb-1.5">선 모양</p>${radios('hvEdge', EDGE_STYLES.map(([k, n]) => [k, n]), engine.edgeStyle)}</div>
     <label class="flex items-center justify-between gap-3 cursor-pointer"><span class="text-xs font-bold">보는 사람도 맵 유형·선 모양을 바꿀 수 있게 <span class="font-normal text-mute">— 끄면 고른 모습으로 고정</span></span>
       <input id="hvCtrl" type="checkbox" class="switch" checked></label>
-    <button type="button" id="hvGo" class="pill pill-dark w-full py-3 text-sm">HTML 저장 ↓</button></div>`);
+    <div class="flex gap-2"><button type="button" id="hvGo" class="pill pill-dark w-full py-3 text-sm">HTML 저장 ↓</button>
+      <button type="button" id="hvShare" class="pill px-5 py-3 text-sm whitespace-nowrap" title="학생이 링크만 열면 바로 쓰는 학습용 화면 주소 만들기">🔗 Share URL</button></div></div>`);
+  const opts = () => ({ layout: body.querySelector('input[name=hvLayout]:checked').value, edgeStyle: body.querySelector('input[name=hvEdge]:checked').value, controls: body.querySelector('#hvCtrl').checked });
+  body.querySelector('#hvShare').onclick = e => shareViewer(h, opts(), e.currentTarget);
   body.querySelector('#hvGo').onclick = () => {
-    const o = { layout: body.querySelector('input[name=hvLayout]:checked').value, edgeStyle: body.querySelector('input[name=hvEdge]:checked').value, controls: body.querySelector('#hvCtrl').checked };
+    const o = opts();
     downloadText(buildViewerHTML(h, o), `개념지도_${safeName(h.title)}.html`, 'text/html');
     closeModal();
     toast(`HTML을 저장했습니다 · ${LAYOUTS.find(l => l[0] === o.layout)[1]} · 선 ${EDGE_STYLES.find(l => l[0] === o.edgeStyle)[1]}`, 'ok');
   };
+};
+// ---------- 🔗 Share URL: 학습용 HTML을 서버(/api/page)에 올려 짧은 주소 만들기 ----------
+// 같은 내용을 다시 공유하면 이 브라우저에 기억한 주소를 그대로 씀(localStorage edu10-share-09, 최근 50개)
+const SHARE_APP = '09', SHARE_STORE = 'edu10-share-09';
+function shareHash(str) {
+  let a = 0x811c9dc5, b = 0;
+  for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); a = Math.imul(a ^ c, 16777619); b = (Math.imul(b, 31) + c) | 0; }
+  return (a >>> 0).toString(36) + '.' + (b >>> 0).toString(36) + '.' + str.length.toString(36);
+}
+function shareMemo() { try { return JSON.parse(localStorage.getItem(SHARE_STORE) || '{}') || {}; } catch { return {}; } }
+function shareRemember(k, url) {
+  const m = shareMemo();
+  delete m[k]; m[k] = url;
+  const ks = Object.keys(m);
+  ks.slice(0, Math.max(0, ks.length - 50)).forEach(x => delete m[x]);
+  try { localStorage.setItem(SHARE_STORE, JSON.stringify(m)); } catch {}
+}
+// key: 시각·고유 번호처럼 매번 바뀌는 값을 뺀 같은 빌더 결과 (같은 지도면 같은 링크)
+async function shareHtmlUrl({ title, html, key, count, btn, note }) {
+  if (!/^https?:$/.test(location.protocol)) return toast('짧은 링크는 웹 주소(Railway)로 열었을 때만 만들 수 있습니다. 학습용 HTML 파일을 내려받아 나눠 주세요.', 'ng');
+  const k = shareHash(key || html);
+  let url = shareMemo()[k];
+  if (!url) {
+    const label = btn ? btn.innerHTML : '';
+    if (btn) { btn.disabled = true; btn.textContent = '만드는 중…'; }
+    try {
+      if (new Blob([html]).size > 10 * 1024 * 1024) throw new Error('내용이 10MB를 넘습니다(노드 그림을 줄여 주세요)');
+      const res = await fetch(location.origin + '/api/page', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ app: SHARE_APP, title, html }) });
+      let d = {};
+      try { d = await res.json(); } catch {}
+      if (!res.ok || !d.url) throw new Error(d.error || `서버 응답 ${res.status}`);
+      url = d.url;
+      shareRemember(k, url);
+    } catch (err) {
+      return toast(`공유 링크를 만들지 못했습니다: ${err.message}. 학습용 HTML 파일을 내려받아 나눠 주세요.`, 'ng');
+    } finally { if (btn && btn.isConnected) { btn.disabled = false; btn.innerHTML = label; } }
+  }
+  shareUrlDialog(url, title, count, note);
+}
+function shareUrlDialog(url, title, count, note) {
+  const body = openModal('🔗 SHARE URL —— 학습용 화면 공유 링크', `<div class="space-y-4">
+    <p class="text-xs text-mute leading-relaxed"><b class="text-ink">${esc(title)}</b>${count ? ` · ${esc(count)}` : ''}</p>
+    <input id="suUrl" class="field font-disp text-sm" readonly value="${esc(url)}" aria-label="학습용 화면 공유 링크">
+    <div class="flex flex-wrap gap-2">
+      <button type="button" id="suCopy" class="pill pill-dark px-5 py-2 text-sm">링크 복사</button>
+      <button type="button" id="suOpen" class="pill px-5 py-2 text-sm">새 탭에서 열기</button>
+      ${navigator.share ? '<button type="button" id="suShare" class="pill px-5 py-2 text-sm">공유…</button>' : ''}
+      <button type="button" class="pill px-5 py-2 text-sm" data-close>닫기</button></div>
+    <p class="text-[11px] text-mute leading-relaxed">${note}</p></div>`);
+  const inp = body.querySelector('#suUrl'), cp = body.querySelector('#suCopy');
+  inp.onclick = inp.onfocus = () => inp.select();
+  cp.onclick = async () => { if (await copyText(url)) cp.textContent = '✔ 복사됨'; else { inp.select(); toast('복사하지 못했습니다. 주소칸에서 Ctrl+C로 복사하세요.', 'ng'); } };
+  body.querySelector('#suOpen').onclick = () => window.open(url, '_blank', 'noopener');
+  const sh = body.querySelector('#suShare');
+  if (sh) sh.onclick = () => navigator.share({ title, url }).catch(() => {});
+  cp.focus();
+}
+// 지도 보기 HTML — HTML ↓와 같은 buildViewerHTML(h, o)
+function shareViewer(h, o, btn) {
+  return shareHtmlUrl({ title: `${h.title} — 개념 지도`, html: buildViewerHTML(h, o), key: buildViewerHTML({ ...h, savedAt: 0 }, o), count: `개념 ${h.nodes}개`, btn,
+    note: '학생은 이 링크만 열면 지도 보기 화면이 바로 열립니다(노드를 누르면 메모). 링크 내용은 만든 시점의 내용이며, 지도를 고치면 링크를 다시 만드세요.' });
+}
+$('shareUrlBtn').onclick = e => {
+  if (!engine.data().nodes.length) return toast('저장할 노드가 없습니다.');
+  shareViewer(currentEntry(), { layout: engine.layout, edgeStyle: engine.edgeStyle, controls: true }, e.currentTarget);
 };
 // 기기 공유 시트(휴대폰·윈도 공유)로 파일 보내기 · 지원하지 않으면 파일로 저장
 async function shareFiles(files, title, text) {

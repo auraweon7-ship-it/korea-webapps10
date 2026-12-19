@@ -5,6 +5,8 @@
 //   GET  /s/:id                                      -> 문제지 화면 (apps/01.html + #quiz=<code>&s=<id>)
 //   POST /api/results        { sid, result }        -> { ok: true }
 //   GET  /api/results/:sid   x-quizlab-token: token -> { results: [...] }
+//   POST /api/page           { app, title, html }   -> { id, url }   (03~10 앱 학습용 화면 공유)
+//   GET  /p/:id                                      -> 저장한 학습용 HTML (sandbox: 사이트 저장소에 접근 불가)
 //
 // 데이터는 DATA_DIR(기본 ./data)/shares.json 에 저장. Railway에서는 Volume을 붙이고
 // DATA_DIR을 그 경로로 지정해야 재배포 후에도 링크와 결과가 남음.
@@ -22,7 +24,10 @@ const DATA_FILE = path.join(DATA_DIR, 'shares.json');
 const QUIZ_APP = path.join(ROOT, 'apps', '01.html');
 
 const MAX_CODE = 2 * 1024 * 1024;      // 공유 퀴즈 코드 최대 2MB
-const MAX_BODY = 4 * 1024 * 1024;
+const MAX_BODY = 12 * 1024 * 1024;     // 학습용 HTML 공유(최대 10MB) 포함
+const MAX_PAGE = 10 * 1024 * 1024;
+const PAGE_DIR = path.join(DATA_DIR, 'pages');
+const PAGE_LIMIT = { n: 30, ms: 10 * 60 * 1000 };   // IP당 10분에 30개
 const MAX_RESULTS = 2000;              // 공유 링크 하나당 결과 수
 
 // ---------- 저장소 ----------
@@ -47,7 +52,7 @@ function newId(len = 7) {
     const b = crypto.randomBytes(len);
     let s = '';
     for (const x of b) s += ALNUM[x % ALNUM.length];
-    if (!shares[s]) return s;
+    if (!shares[s] && !fs.existsSync(path.join(PAGE_DIR, s + '.html'))) return s;
   }
 }
 const hashToken = t => crypto.createHash('sha256').update(String(t)).digest('hex');
@@ -91,6 +96,17 @@ async function api(req, res, pathname) {
     save();
     return json(res, 200, { id, url: `${origin(req)}/s/${id}`, token });
   }
+  if (req.method === 'POST' && pathname === '/api/page') {
+    if (!rateOk(req)) return json(res, 429, { error: '잠시 후 다시 시도하세요 (요청이 너무 많습니다)' });
+    const { app, title, html } = await readJson(req);
+    if (typeof html !== 'string' || !html.trim()) return json(res, 400, { error: 'html 없음' });
+    if (Buffer.byteLength(html) > MAX_PAGE) return json(res, 413, { error: '10MB보다 큽니다' });
+    const id = newId();
+    fs.mkdirSync(PAGE_DIR, { recursive: true });
+    fs.writeFileSync(path.join(PAGE_DIR, id + '.html'), html);
+    fs.writeFileSync(path.join(PAGE_DIR, id + '.json'), JSON.stringify({ app: String(app || '').slice(0, 8), title: String(title || '').slice(0, 200), createdAt: new Date().toISOString() }));
+    return json(res, 200, { id, url: `${origin(req)}/p/${id}` });
+  }
   if (req.method === 'POST' && pathname === '/api/results') {
     const { sid, result } = await readJson(req);
     const s = typeof sid === 'string' && shares[sid];
@@ -111,6 +127,30 @@ async function api(req, res, pathname) {
     return json(res, 200, { results: s.results });
   }
   return json(res, 404, { error: 'not found' });
+}
+
+// IP별 간단한 요청 제한 (공유 페이지 생성)
+const hits = new Map();
+function rateOk(req) {
+  const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '?';
+  const now = Date.now();
+  const list = (hits.get(ip) || []).filter(t => now - t < PAGE_LIMIT.ms);
+  if (list.length >= PAGE_LIMIT.n) { hits.set(ip, list); return false; }
+  list.push(now); hits.set(ip, list);
+  if (hits.size > 5000) hits.clear();
+  return true;
+}
+
+// 공유 학습용 화면: 누구나 올릴 수 있는 HTML이므로 sandbox(별도 출처)로 서비스 →
+// 교수 브라우저에 저장된 API 키·기록(localStorage)을 읽을 수 없음. 대신 저장소는 메모리 대체본을 씀.
+const STORAGE_SHIM = `<script>(function(){function M(){var d={};return{getItem:function(k){return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null},setItem:function(k,v){d[k]=String(v)},removeItem:function(k){delete d[k]},clear:function(){d={}},key:function(i){return Object.keys(d)[i]||null},get length(){return Object.keys(d).length}}}['localStorage','sessionStorage'].forEach(function(n){try{window[n].getItem('x')}catch(e){try{Object.defineProperty(window,n,{value:M(),configurable:true})}catch(_){}}})})();</script>`;
+function pagePage(req, res, id) {
+  let html;
+  try { html = fs.readFileSync(path.join(PAGE_DIR, id + '.html'), 'utf8'); }
+  catch { res.writeHead(404, { 'content-type': 'text/html; charset=utf-8' }); return res.end('<meta charset="utf-8"><p style="font:16px sans-serif;padding:2rem">공유 링크를 찾을 수 없습니다. 링크가 만료되었거나 잘못되었습니다.</p>'); }
+  html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, m => m + STORAGE_SHIM) : STORAGE_SHIM + html;
+  res.setHeader('content-security-policy', 'sandbox allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads');
+  send(req, res, Buffer.from(html, 'utf8'), 'text/html; charset=utf-8', 'no-cache');
 }
 
 // 짧은 링크: 퀴즈 생성기 HTML에 #quiz=...&s=... 를 미리 넣어 그대로 응답 (주소창은 /s/id 유지)
@@ -184,6 +224,8 @@ http.createServer(async (req, res) => {
     if (pathname.startsWith('/api/')) return await api(req, res, pathname);
     const s = pathname.match(/^\/s\/([A-Za-z0-9]{6,16})\/?$/);
     if (s && (req.method === 'GET' || req.method === 'HEAD')) return sharePage(req, res, s[1]);
+    const pg = pathname.match(/^\/p\/([A-Za-z0-9]{6,16})\/?$/);
+    if (pg && (req.method === 'GET' || req.method === 'HEAD')) return pagePage(req, res, pg[1]);
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
     staticFile(req, res, pathname);
   } catch (e) {
