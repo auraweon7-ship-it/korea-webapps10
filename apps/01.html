@@ -490,33 +490,6 @@ if (location.hash.startsWith('#quiz=')) document.documentElement.style.visibilit
     </div>
     <p id="error" class="hidden rounded-2xl glass-ng px-4 py-2.5 text-sm"></p>
 
-    <!-- 퀴즈 히스토리 -->
-    <div class="space-y-3">
-      <div class="sec-head justify-between">
-        <span>🗂 QUIZ HISTORY <small>—— 생성한 퀴즈 기록</small></span>
-        <span class="font-disp text-xs">TOTAL <b id="historyCount">0</b></span>
-      </div>
-      <div class="glass rounded-2xl overflow-hidden">
-        <table class="w-full text-xs table-fixed">
-          <colgroup><col class="w-[5.4rem]"><col><col class="w-[2.6rem]"><col class="w-[2.5rem]"><col class="w-[2.6rem]"><col class="w-[2.6rem]"><col class="w-[2.5rem]"><col class="w-[2.5rem]"></colgroup>
-          <thead class="bg-[#e4e4e3] text-mute">
-            <tr>
-              <th scope="col" class="text-left font-semibold px-3 py-2.5">일시</th>
-              <th scope="col" class="text-left font-semibold px-2 py-2.5">교과목 · 주제</th>
-              <th scope="col" class="font-semibold px-1 py-2.5">문항</th>
-              <th scope="col" class="font-semibold px-1 py-2.5">열기</th>
-              <th scope="col" class="font-semibold px-1 py-2.5">HTML</th>
-              <th scope="col" class="font-semibold px-1 py-2.5">결과</th>
-              <th scope="col" class="font-semibold px-1 py-2.5">수정</th>
-              <th scope="col" class="font-semibold px-1 py-2.5">삭제</th>
-            </tr>
-          </thead>
-          <tbody id="historyBody"></tbody>
-        </table>
-      </div>
-      <p id="historyNote" class="text-[11px] text-mute"></p>
-    </div>
-
     <!-- 성적 집계 입구 -->
     <div class="space-y-3">
       <div class="sec-head justify-between">
@@ -596,7 +569,7 @@ if (location.hash.startsWith('#quiz=')) document.documentElement.style.visibilit
         <span>🚩 QUIZ <small id="quizTitle">—— 퀴즈</small></span>
         <span class="flex flex-wrap justify-end items-center gap-2 no-print">
           <button type="button" data-action="edit" class="pill px-3 py-1 text-[11px]" title="문제·보기·정답·해설·힌트 고치기">✎ 문항 편집</button>
-          <button type="button" data-action="saveHistory" class="pill px-3 py-1 text-[11px]" title="이 퀴즈를 왼쪽 QUIZ HISTORY에 보관">히스토리 저장 ★</button>
+          <button type="button" data-action="saveHistory" class="pill px-3 py-1 text-[11px]" title="이 퀴즈를 화면 아래 QUIZ HISTORY에 보관">히스토리 저장 ★</button>
           <button type="button" data-action="saveQuiz" class="pill px-3 py-1 text-[11px]" title="학생이 파일을 열어 직접 풀고 피드백을 받는 HTML">문제지 HTML ↓</button>
           <button type="button" data-action="save" class="pill px-3 py-1 text-[11px]" title="현재 풀이 상태·정답·해설을 담은 HTML">정답지 HTML ↓</button>
           <button type="button" data-action="hwpxExam" class="pill px-3 py-1 text-[11px]" title="한글(HWPX) 문제지: 대학·교과목 정보와 학생 기입란 포함">문제지 HWPX ↓</button>
@@ -664,6 +637,33 @@ if (location.hash.startsWith('#quiz=')) document.documentElement.style.visibilit
       </div>
     </div>
   </section>
+  <!-- 퀴즈 히스토리 (화면 아래, 전체 너비) -->
+  <section id="historySec" class="lg:col-span-2 space-y-3 min-w-0">
+      <div class="sec-head justify-between">
+        <span>🗂 QUIZ HISTORY <small>—— 생성한 퀴즈 기록</small></span>
+        <span class="font-disp text-xs">TOTAL <b id="historyCount">0</b></span>
+      </div>
+      <div class="glass rounded-2xl overflow-x-auto">
+        <table class="w-full min-w-[44rem] text-xs table-fixed">
+          <colgroup><col class="w-[6.2rem]"><col><col class="w-[5.6rem]"><col class="w-[3rem]"><col class="w-[3rem]"><col class="w-[3rem]"><col class="w-[3rem]"><col class="w-[3rem]"><col class="w-[3rem]"></colgroup>
+          <thead class="bg-[#e4e4e3] text-mute">
+            <tr>
+              <th scope="col" class="text-left font-semibold px-3 py-2.5">일시</th>
+              <th scope="col" class="text-left font-semibold px-2 py-2.5">교과목</th>
+              <th scope="col" class="text-left font-semibold px-1 py-2.5">주차</th>
+              <th scope="col" class="font-semibold px-1 py-2.5">문항</th>
+              <th scope="col" class="font-semibold px-1 py-2.5">열기</th>
+              <th scope="col" class="font-semibold px-1 py-2.5">HTML</th>
+              <th scope="col" class="font-semibold px-1 py-2.5">결과</th>
+              <th scope="col" class="font-semibold px-1 py-2.5">수정</th>
+              <th scope="col" class="font-semibold px-1 py-2.5">삭제</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+      <p id="historyNote" class="text-[11px] text-mute"></p>
+  </section>
 </main>
 
 <footer class="relative z-10 mt-6 glass !border-x-0 !border-b-0 !rounded-none">
@@ -675,6 +675,7 @@ if (location.hash.startsWith('#quiz=')) document.documentElement.style.visibilit
 
 <script>
 // 화면·저장 파일에 표시되는 앱 버전. 수정할 때마다 올림: 새 기능 → 둘째 자리, 고침·디자인 → 셋째 자리
+// v1.7.0  QUIZ HISTORY를 화면 맨 아래 전체 너비로 이동, 9열 통일(일시·교과목·주차·문항·열기·HTML·결과·수정·삭제), 주차(1~16주차) 선택 즉시 저장
 // v1.6.0  공유 링크 학생 결과 자동 제출 → 서버 저장 → QUIZ HISTORY·GRADEBOOK 자동 집계(30초), 새 결과 알림(화면·탭 제목·브라우저 알림)
 // v1.5.0  Share URL을 짧은 링크(/s/abc1234)로: Railway Node 서버(server.js)에 퀴즈 저장, 서버 없으면 긴 링크로 대체
 // v1.4.0  QUIZ 줄에 🔗 Share URL 추가: 퀴즈를 압축해 링크(#quiz=)에 담고, 링크를 열면 문제지 풀이 화면이 바로 열림
@@ -686,7 +687,7 @@ if (location.hash.startsWith('#quiz=')) document.documentElement.style.visibilit
 // v1.1.0  숫자형 유형 추가(8유형), 퀴즈 유형 2열 배치, 문제지·정답지 HWPX(맑은 고딕·표 가운데 정렬·정답 빨간색),
 //         정답지 HTML에 문항별 정답 항상 표시, 성적 집계 화면 겹침 수정, 인쇄용 문제지·Word 내보내기 제거
 // v1.0.0  첫 버전 표시
-const APP_VERSION = 'v1.6.0';
+const APP_VERSION = 'v1.7.0';
 const PROVIDERS = {
   claude: { name: 'Claude', model: 'claude-sonnet-5-5', placeholder: 'sk-ant-...' },
   openai: { name: 'OpenAI', model: 'gpt-4.1', placeholder: 'sk-...' },
@@ -907,8 +908,8 @@ const HELP_STEPS = [
     '마음에 들지 않는 문항은 삭제하거나 AI로 그 문항만 다시 만든다.',
     '고친 뒤 저장하면 문제지·정답지에 그대로 반영된다.'] },
   { t: '저장과 히스토리', img: ['11_history'], d: [
-    '<b>히스토리 저장 ★</b>을 누르면 아래 QUIZ HISTORY 표에 퀴즈가 남는다(최근 30개, 이 브라우저에 저장).',
-    '표에서 <b>열기·HTML·수정·삭제</b>를 할 수 있다.',
+    '<b>히스토리 저장 ★</b>을 누르면 화면 맨 아래 QUIZ HISTORY 표에 퀴즈가 남는다(최근 30개, 이 브라우저에 저장).',
+    '표의 열은 <b>일시·교과목·주차·문항·열기·HTML·결과·수정·삭제</b>이다. <b>주차</b>(1~16주차)를 고르면 바로 저장된다.',
     '<b>문제지 HTML ↓ / 정답지 HTML ↓</b>, <b>문제지 HWPX ↓ / 정답지 HWPX ↓</b>(한글 파일)로 내려받는다.'] },
   { t: '학생 배포와 성적 집계', img: ['13_play', '15_gradebook'], d: [
     '<b>문제지 HTML</b>을 학생에게 나눠 준다. 학생은 성명·학과·학번을 입력하고 브라우저에서 바로 푼다.',
@@ -2214,6 +2215,7 @@ function renderHistory(editId = null) {
     return `<tr class="border-t border-black/5 hover:bg-[#f6f6f5]">
       <td class="px-3 py-2 font-disp text-mute whitespace-nowrap" title="${d.toLocaleString('ko-KR')}">${when}</td>
       <td class="px-2 py-2">${subject}</td>
+      <td class="px-1 py-2"><select class="field !py-1 !pl-2 !pr-6 !text-[11px] !rounded-lg !w-full" data-week="${h.id}" aria-label="${esc(h.subject)} 주차 선택">${WEEK_OPTS.map(w => `<option value="${w}"${(h.week || '') === w ? ' selected' : ''}>${w || '—'}</option>`).join('')}</select></td>
       <td class="px-1 py-2 text-center font-disp font-semibold">${h.items.length}</td>
       <td class="px-0.5 py-2 text-center"><button type="button" class="pill w-7 h-7 text-[12px]" data-open="${h.id}" title="퀴즈 열기" aria-label="${esc(h.subject)} 퀴즈 열기">↗</button></td>
       <td class="px-0.5 py-2 text-center"><button type="button" class="pill w-7 h-7 text-[12px]" data-dl="${h.id}" title="문제지 HTML 다운로드" aria-label="${esc(h.subject)} 문제지 HTML 다운로드">↓</button></td>
@@ -2221,12 +2223,13 @@ function renderHistory(editId = null) {
       <td class="px-0.5 py-2 text-center"><button type="button" class="pill w-7 h-7 text-[12px]" data-${editing ? 'save' : 'edit'}="${h.id}" title="${editing ? '이름 저장' : '교과목 이름 수정'}" aria-label="${editing ? '이름 저장' : `${esc(h.subject)} 이름 수정`}">${editing ? '✔' : '✎'}</button></td>
       <td class="px-0.5 py-2 text-center"><button type="button" class="pill w-7 h-7 text-[12px] hover:!text-[#d0544a]" data-del="${h.id}" title="기록 삭제" aria-label="${esc(h.subject)} 기록 삭제">✕</button></td>
     </tr>`;
-  }).join('') : `<tr><td colspan="8" class="px-3 py-6 text-center text-mute">저장한 퀴즈가 없습니다. 퀴즈를 만든 뒤 "히스토리 저장 ★"을 누르세요.</td></tr>`;
+  }).join('') : `<tr><td colspan="9" class="px-3 py-6 text-center text-mute">저장한 퀴즈가 없습니다. 퀴즈를 만든 뒤 "히스토리 저장 ★"을 누르세요.</td></tr>`;
   const inp = document.querySelector('[data-edit-input]');
   if (inp) { inp.focus(); inp.select(); }
 }
 
 // 주제가 없던 예전 기록: 제목에서 " · 난이도"를 뗀 값
+const WEEK_OPTS = ['', ...Array.from({ length: 16 }, (_, i) => `${i + 1}주차`)];
 const topicOf = h => h.topic || String(h.title || '').replace(/ · (쉬움|보통|어려움)$/, '');
 
 function saveSubject(id) {
@@ -2261,6 +2264,15 @@ $('historyBody').addEventListener('click', e => {
     if (quizSavedId === del) { quizSavedId = null; renderSaveState(); }
   }
 });
+// 주차: 고르면 그 기록에 바로 저장 (예전 기록은 week 없음 → —)
+$('historyBody').addEventListener('change', e => {
+  const id = e.target.dataset?.week;
+  if (!id) return;
+  const h = quizHistory.find(x => x.id === id);
+  if (!h) return;
+  h.week = e.target.value;
+  saveHistory();
+});
 $('historyBody').addEventListener('keydown', e => {
   const id = e.target.dataset?.editInput || e.target.dataset?.editTopic;
   if (!id) return;
@@ -2269,7 +2281,7 @@ $('historyBody').addEventListener('keydown', e => {
 });
 
 $('historyNote').textContent = storageOK
-  ? '↗ 열기 · ↓ 문제지 HTML · 📋 학생 풀이 결과(CSV) · ✎ 교과목·주제 수정 · ✕ 삭제. 최근 30개까지 이 브라우저에 저장됩니다.'
+  ? '주차 선택은 바로 저장 · ↗ 열기 · ↓ 문제지 HTML · 📋 학생 풀이 결과(CSV) · ✎ 교과목·주제 수정 · ✕ 삭제. 최근 30개까지 이 브라우저에 저장됩니다.'
   : '⚠ 지금 화면은 브라우저 저장이 막혀 있어 기록이 새로고침하면 사라집니다. quiz.html을 크롬·엣지에서 직접 여세요.';
 // 첫 renderHistory()는 results를 읽으므로 풀이 결과 팝업 코드 뒤에서 호출
 

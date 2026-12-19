@@ -122,6 +122,12 @@
   .help-shots img{display:block;width:100%;max-width:440px;height:auto;border-radius:1rem;background:var(--bg);padding:6px;box-shadow:var(--raise-sm)}
   .help-shots img.phone{max-width:180px}
   @media print{#helpDlg{display:none!important}}
+  #hResDlg{width:min(720px,calc(100vw - 2rem));max-height:calc(100vh - 2rem);padding:0;border:0;border-radius:1.75rem;color:var(--ink);
+    background:var(--face);box-shadow:0 30px 60px -20px rgba(0,0,0,.45),inset 0 1px 0 #fff;overflow:hidden}
+  #hResDlg[open]{display:flex;flex-direction:column}
+  #hResDlg::backdrop{background:rgba(40,40,45,.38);backdrop-filter:blur(3px)}
+  .h-btn{width:2rem;height:2rem;padding:0;justify-content:center}
+  @media print{#hResDlg,#histSec{display:none!important}}
   /* 결과 막대: 보기 배지 + 눌린 홈 트랙 + 돌출 채움 */
   .bars{display:grid;gap:clamp(1rem,1.8vw,1.6rem)}
   .bar-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:end;gap:clamp(.75rem,1.4vw,1.25rem);transition:opacity .3s}
@@ -434,20 +440,6 @@
       </div>
     </div>
 
-    <div>
-      <div class="sec-head">🗂 QUIZ HISTORY <small>—— 마감·정답 공개 시 자동 저장</small><span class="total font-disp">TOTAL <b id="histCount">0</b></span></div>
-      <div class="flex flex-wrap gap-2 items-center mb-4">
-        <select id="histFilter" class="inset" style="width:auto;min-width:150px" aria-label="회차 필터"></select>
-        <button class="pill pill-sm" data-act="hist-clear" type="button">기록 전체 삭제</button>
-      </div>
-      <div class="tbl-wrap overflow-x-auto">
-        <table class="tbl" style="min-width:820px">
-          <thead><tr><th>일시</th><th>회차</th><th>질문</th><th>참여</th><th>정답률</th><th>보기별 득표</th><th>다시 열기 · 삭제</th></tr></thead>
-          <tbody id="histBody"></tbody>
-        </table>
-        <p id="histEmpty" class="text-sm text-muted text-center py-8" hidden>아직 저장된 결과가 없습니다.</p>
-      </div>
-    </div>
   </section>
 
   <!-- ---------- AI SETTINGS ---------- -->
@@ -471,6 +463,23 @@
       </div>
       <p class="text-[11px] text-muted mt-4">키는 이 브라우저에서 각 AI 회사 서버로만 직접 전송됩니다. 수업이 끝나면 키 삭제를 권장합니다.</p>
     </div>
+  </section>
+
+  <!-- ---------- QUIZ HISTORY (모든 교수 탭 아래, 전체 너비) ---------- -->
+  <section id="histSec" class="mt-14" aria-labelledby="histHead">
+    <div class="sec-head" id="histHead">🗂 QUIZ HISTORY <small>—— 마감·정답 공개 시 자동 저장</small><span class="total font-disp">TOTAL <b id="histCount">0</b></span></div>
+    <div class="flex flex-wrap gap-2 items-center mb-4">
+      <select id="histFilter" class="inset" style="width:auto;min-width:150px" aria-label="회차 필터"></select>
+      <button class="pill pill-sm" data-act="hist-clear" type="button">기록 전체 삭제</button>
+    </div>
+    <div class="tbl-wrap overflow-x-auto">
+      <table class="tbl" style="min-width:880px">
+        <thead><tr><th scope="col">일시</th><th scope="col">교과목</th><th scope="col">주차</th><th scope="col" style="text-align:center">문항</th><th scope="col" style="text-align:center">열기</th><th scope="col" style="text-align:center">HTML</th><th scope="col" style="text-align:center">결과</th><th scope="col" style="text-align:center">수정</th><th scope="col" style="text-align:center">삭제</th></tr></thead>
+        <tbody id="histBody"></tbody>
+      </table>
+      <p id="histEmpty" class="text-sm text-muted text-center py-8" hidden>아직 저장된 결과가 없습니다.</p>
+    </div>
+    <p class="text-[11px] text-muted mt-3">주차는 고르면 바로 저장 · ↗ 다시 열기 · ⬇ 이 질문 결과 HTML · 📋 참여·정답률·보기별 득표·학생 응답 · ✎ 교과목·회차 수정 · ✕ 삭제</p>
   </section>
 </main>
 
@@ -524,6 +533,14 @@
     <button id="helpNext" type="button" class="pill pill-primary pill-sm">다음 →</button>
   </div>
 </dialog>
+<!-- QUIZ HISTORY 기록별 결과 팝업 (📋) -->
+<dialog id="hResDlg" aria-labelledby="hResTitle">
+  <div class="flex items-center justify-between gap-3 px-6 py-4 border-b border-black/5">
+    <div class="min-w-0"><p id="hResTitle" class="text-base font-black m-0">📋 결과</p><p id="hResSub" class="text-[11px] text-muted m-0" style="overflow-wrap:anywhere"></p></div>
+    <button id="hResClose" type="button" class="pill pill-sm" style="width:2rem;height:2rem;padding:0;flex:none" aria-label="결과 닫기">✕</button>
+  </div>
+  <div id="hResBody" class="overflow-y-auto px-6 py-5 min-h-0" tabindex="-1"></div>
+</dialog>
 <div id="askModal" class="fixed inset-0 z-50 grid place-items-center p-4" style="background:rgba(29,29,31,.28)" hidden>
   <div class="card !rounded-[1.75rem] w-full max-w-sm p-6" role="alertdialog" aria-modal="true" aria-labelledby="askTitle" aria-describedby="askMsg">
     <div class="sec-head" id="askTitle">❓ CONFIRM <small>—— 확인</small></div>
@@ -541,6 +558,8 @@
    LIVEPOLL — 02 실시간 투표/퀴즈 (single-file)
    ========================================================= */
 // 버전: 새 기능 → 둘째 자리, 고침·디자인 → 셋째 자리
+// v1.10.0 QUIZ HISTORY를 모든 교수 탭 맨 아래(푸터 위) 전체 너비로 이동, 9열 통일(일시·교과목·주차·문항·열기·HTML·결과·수정·삭제),
+//         주차(1~16주차) 선택 즉시 저장, 기록별 결과 팝업(📋)·질문 결과 HTML·교과목/회차 수정
 // v1.9.0  헤더 날짜 왼쪽에 “📖 사용법” 팝업 추가(8단계 설명 + 작은 화면 캡처 내장)
 // v1.8.2  학생 “투표 제출” → “제출”, “다음”(→)을 누르면 다음 질문 투표 자동 시작
 // v1.8.1  고침: AI 퀴즈 생성 — 키를 넣은 제공자 자동 선택, 모델 이름이 안 맞으면 사용 가능한 모델로 자동 전환,
@@ -554,7 +573,7 @@
 // v1.5.1  디자인 통일: QUIZLAB(01) 스타일 — 앞면 돌출 표면, Inter+Noto Sans KR, 영문 섹션 헤더, 세그먼트 탭, 전체 폭 헤더·푸터, 날짜 표시
 // v1.5.0  결과 저장·QUIZ HISTORY·질문 세트·회차 리포트·문항 편집기
 // v1.4.0  소프트 UI 디자인 · v1.3.0 질문 유형·타이머·단축키 · v1.2.0 AI·MQTT 중계 · v1.0.0 기본 골격
-const VERSION = '1.9.0';
+const VERSION = '1.10.0';
 const TIMES = [0, 10, 20, 30, 60, 90, 120];
 const TYPE_LABEL = { single: '단일 선택', multi: '복수 선택', ox: 'OX', word: '워드클라우드' };
 const LETTERS = 'ABCDEF';
@@ -847,6 +866,7 @@ function recordHistory() {
   if (i >= 0) { e.id = H[i].id; H.splice(i, 1); }
   H.unshift(e);
   LS.set('lp_history', H.slice(0, 1000));
+  renderHistory();
 }
 function reopenHistory(id) {
   const e = getHist().find(h => h.id === id); if (!e) return;
@@ -1216,27 +1236,70 @@ function importJSON(file) {
    ========================================================= */
 let reportChart = null;
 function sessions() { return [...new Set(getHist().map(h => h.session))]; }
+const WEEK_OPTS = ['', ...Array.from({ length: 16 }, (_, i) => `${i + 1}주차`)];
+let histEditId = null; // 수정 중인 기록 id
+function setHist(id, fn) { const H = getHist(); const h = H.find(x => x.id === id); if (!h) return null; fn(h); LS.set('lp_history', H); return h; }
+// 표 + (기록·리포트 탭이 보일 때만) 리포트
 function renderHistory() {
+  renderHistTable();
+  if (!$('#tab-history').hidden) renderReport();
+}
+function renderHistTable() {
   const H = getHist(); const ss = sessions();
   const hf = $('#histFilter'); const cur = hf.value;
   hf.innerHTML = `<option value="">전체 회차</option>` + ss.map(s => `<option ${s === cur ? 'selected' : ''}>${esc(s)}</option>`).join('');
   const rows = cur ? H.filter(h => h.session === cur) : H;
   $('#histEmpty').hidden = rows.length > 0; $('#histCount').textContent = rows.length;
+  const btn = (act, id, label, aria, extra = '') => `<button type="button" class="pill pill-sm h-btn" data-act="${act}" data-id="${id}" title="${aria}" aria-label="${aria}"${extra}>${label}</button>`;
   $('#histBody').innerHTML = rows.map(h => {
-    const votes = h.type === 'word'
-      ? Object.entries(h.words || {}).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([w, c]) => `${esc(w)} ${c}`).join(' · ') || '-'
-      : h.options.map((o, i) => `<span style="${h.correct.includes(i) ? 'color:var(--ok);font-weight:700' : ''}">${h.type === 'ox' ? o : LETTERS[i]} ${h.counts[i] || 0}</span>`).join(' · ');
+    const ed = h.id === histEditId;
+    const qLine = `<span class="chip mr-1">${TYPE_LABEL[h.type]}</span>${esc(h.text)}`;
+    const subj = ed
+      ? `<input class="inset" style="padding:.35rem .6rem;font-size:.8rem" data-h-course="${h.id}" value="${esc(h.course || '')}" placeholder="교과목" aria-label="교과목 수정">
+         <input class="inset mt-1" style="padding:.35rem .6rem;font-size:.8rem" data-h-session="${h.id}" value="${esc(h.session)}" placeholder="회차" aria-label="회차 수정">
+         <p class="text-[11px] text-muted mt-1" style="overflow-wrap:anywhere">${qLine}</p>`
+      : (h.course ? `<p class="font-bold m-0" style="overflow-wrap:anywhere">${esc(h.course)}</p><p class="text-[11px] text-muted mt-0.5 m-0" style="overflow-wrap:anywhere">${qLine}</p>`
+                  : `<p class="m-0" style="overflow-wrap:anywhere">${qLine}</p>`);
+    const nm = esc((h.course ? h.course + ' ' : '') + h.text.slice(0, 30));
     return `<tr>
-      <td class="whitespace-nowrap text-muted">${fmtTime(h.ts)}</td>
-      <td class="whitespace-nowrap">${esc(h.session)}</td>
-      <td style="min-width:220px;max-width:340px;overflow-wrap:anywhere"><span class="chip mr-1">${TYPE_LABEL[h.type]}</span>${esc(h.text)}</td>
-      <td class="whitespace-nowrap font-bold">${h.total}명</td>
-      <td class="whitespace-nowrap font-bold" style="color:${h.rate == null ? 'var(--muted)' : h.rate >= .5 ? 'var(--ok)' : 'var(--bad)'}">${pct(h.rate)}</td>
-      <td style="min-width:160px">${votes}</td>
-      <td class="whitespace-nowrap"><button type="button" class="pill pill-sm" data-act="h-reopen" data-id="${h.id}">다시 열기</button> <button type="button" class="pill pill-sm" data-act="h-del" data-id="${h.id}" style="color:var(--bad)">삭제</button></td>
+      <td class="whitespace-nowrap text-muted">${fmtTime(h.ts)}<br><span class="chip mt-1">${esc(h.session)}</span></td>
+      <td style="min-width:240px;max-width:360px">${subj}</td>
+      <td class="whitespace-nowrap"><select class="inset" style="width:auto;padding:.3rem .5rem;font-size:.75rem" data-h-week="${h.id}" aria-label="${nm} 주차 선택">${WEEK_OPTS.map(w => `<option value="${w}"${(h.week || '') === w ? ' selected' : ''}>${w || '—'}</option>`).join('')}</select></td>
+      <td class="whitespace-nowrap font-bold" style="text-align:center">1</td>
+      <td style="text-align:center">${btn('h-reopen', h.id, '↗', `${nm} 다시 열기`)}</td>
+      <td style="text-align:center">${btn('h-html', h.id, '⬇', `${nm} 결과 HTML 다운로드`)}</td>
+      <td style="text-align:center">${btn('h-res', h.id, '📋', `${nm} 결과 보기 (${h.total}명 참여)`)}</td>
+      <td style="text-align:center">${btn(ed ? 'h-save' : 'h-edit', h.id, ed ? '✔' : '✎', ed ? '수정 저장' : `${nm} 교과목·회차 수정`)}</td>
+      <td style="text-align:center">${btn('h-del', h.id, '✕', `${nm} 기록 삭제`, ' style="color:var(--bad)"')}</td>
     </tr>`;
   }).join('');
-  renderReport();
+  const inp = $('[data-h-course]'); if (inp) { inp.focus(); inp.select(); }
+}
+function saveHistEdit(id) {
+  const c = $(`[data-h-course="${id}"]`)?.value.trim() ?? '';
+  const s = $(`[data-h-session="${id}"]`)?.value.trim();
+  setHist(id, h => { h.course = c; if (s) h.session = s; });
+  histEditId = null; renderHistory();
+}
+// 기록별 결과 팝업: 참여·정답률·정답·보기별 득표·학생 응답
+function openHistResult(id) {
+  const h = getHist().find(x => x.id === id); if (!h) return;
+  $('#hResTitle').textContent = '📋 ' + h.text;
+  $('#hResSub').textContent = [h.course, h.session, h.week, fmtTime(h.ts), TYPE_LABEL[h.type]].filter(Boolean).join(' · ');
+  const tile = (l, v, c = '') => `<div class="card-sm p-3 min-w-0"><p class="text-[11px] text-muted font-bold m-0">${l}</p><p class="font-disp text-2xl font-semibold mt-1 m-0" style="${c}">${v}</p></div>`;
+  const max = Math.max(1, ...(h.counts || []));
+  const votes = h.type === 'word'
+    ? `<p class="text-sm" style="overflow-wrap:anywhere">${Object.entries(h.words || {}).sort((a, b) => b[1] - a[1]).map(([w, c]) => `<span class="chip mr-1 mb-1">${esc(w)} ${c}</span>`).join('') || '–'}</p>`
+    : h.options.map((o, i) => { const n = h.counts[i] || 0, ok = h.correct.includes(i);
+        return `<div class="mb-2"><div class="flex justify-between gap-2 text-sm"><span style="overflow-wrap:anywhere;${ok ? 'color:var(--ok);font-weight:700' : ''}">${h.type === 'ox' ? '' : LETTERS[i] + '. '}${esc(o)}${ok ? ' ✔' : ''}</span><b class="font-disp">${n}</b></div>
+          <div class="inset mt-1" style="height:.6rem;padding:0;border-radius:99px;overflow:hidden"><div style="height:100%;width:${Math.round(n / max * 100)}%;background:${ok ? 'var(--ok)' : 'var(--bar)'};border-radius:99px"></div></div></div>`; }).join('');
+  const studs = Object.entries(h.ballots || {}).map(([k, a]) => ({ name: (h.names || {})[k] || '(이름 없음)', a, ok: h.rate == null ? null : isCorrect(h, a) }))
+    .sort((x, y) => x.name.localeCompare(y.name, 'ko'));
+  $('#hResBody').innerHTML = `<div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">${tile('참여', h.total + '명')}${tile('정답률', pct(h.rate), h.rate == null ? '' : `color:${h.rate >= .5 ? 'var(--ok)' : 'var(--bad)'}`)}${tile('정답 수', h.correctCount ?? '–')}${tile('정답', esc(answerOf(h) || '–'))}</div>
+    <p class="text-xs font-bold mb-2">보기별 득표</p>${votes}
+    <p class="text-xs font-bold mt-5 mb-2">학생 응답 (${studs.length}명)</p>
+    ${studs.length ? `<div class="tbl-wrap overflow-x-auto"><table class="tbl"><thead><tr><th scope="col">이름</th><th scope="col">응답</th><th scope="col">정오</th></tr></thead><tbody>${studs.map(t => `<tr><td class="font-bold" style="overflow-wrap:anywhere">${esc(t.name)}</td><td style="overflow-wrap:anywhere">${esc(fmtBallot(h, t.a))}</td><td style="color:${t.ok == null ? 'var(--muted)' : t.ok ? 'var(--ok)' : 'var(--bad)'}">${t.ok == null ? '–' : t.ok ? 'O' : 'X'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="text-sm text-muted">기록된 학생 응답이 없습니다.</p>'}`;
+  $('#hResDlg').showModal(); $('#hResBody').scrollTop = 0;
 }
 function reportRows(session) {
   // 같은 질문은 가장 최근 결과만 사용
@@ -1339,9 +1402,9 @@ function downloadCSV() {
   rows.forEach((r, i) => lines.push([r.session, fmtTime(r.ts), 'Q' + (i + 1), r.text, TYPE_LABEL[r.type], r.total, answerOf(r), r.correctCount ?? '', r.rate == null ? '' : Math.round(r.rate * 100), voteSummary(r)].map(q).join(',')));
   download(`livepoll-report-${s.replace(/[\\/:*?"<>|\s]+/g, '_')}.csv`, '﻿' + lines.join('\r\n'), 'text/csv;charset=utf-8');
 }
-function downloadHTML() {
-  const s = $('#reportSession').value; if (!s) return toast('기록이 없습니다.');
-  const rows = reportRows(s); const rated = rows.filter(r => r.rate != null);
+// 리포트 HTML (회차 전체 또는 기록 한 건)
+function reportHTML(s, rows, heading = `수업 결과 리포트 — ${esc(s)}`) {
+  const rated = rows.filter(r => r.rate != null);
   const avg = rated.length ? rated.reduce((a, r) => a + r.rate, 0) / rated.length : null;
   const worst = rated.length ? rated.reduce((a, r) => r.rate < a.rate ? r : a) : null;
   const studs = studentStats(rows);
@@ -1351,12 +1414,22 @@ function downloadHTML() {
 h1{margin:0 0 4px}p.m{color:#77777d;margin:0 0 20px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:24px}.st{border-radius:16px;padding:14px;background:#e4e4e3;box-shadow:inset 0 2px 5px rgba(0,0,0,.14),inset 0 -1px 0 rgba(255,255,255,.9)}.st b{display:block;font-size:26px}.st small{color:#77777d}
 table{width:100%;border-collapse:collapse}td,th{padding:10px 8px;border-bottom:1px solid rgba(0,0,0,.08);text-align:left;vertical-align:top;font-size:14px}th{color:#77777d;font-size:12px}.n{white-space:nowrap;font-weight:700}.sub{color:#77777d;font-size:12px;margin-top:4px}
 .bar{min-width:200px;white-space:nowrap}.track{display:inline-block;width:140px;height:14px;border-radius:99px;background:#e4e4e3;vertical-align:middle;margin-right:8px;overflow:hidden}.fill{height:100%;background:#6e6e75;border-radius:99px}.fill.worst{background:#d0544a}footer{text-align:center;color:#77777d;font-size:12px;margin-top:24px}</style></head>
-<body><main><p class="m" style="margin:0;font-size:12px">교수신문 AI 교육 웹앱 시리즈 · LIVEPOLL v${VERSION}</p><h1>수업 결과 리포트 — ${esc(s)}</h1><p class="m">생성: ${fmtTime(Date.now())}</p>
+<body><main><p class="m" style="margin:0;font-size:12px">교수신문 AI 교육 웹앱 시리즈 · LIVEPOLL v${VERSION}</p><h1>${heading}</h1><p class="m">생성: ${fmtTime(Date.now())}</p>
 <div class="stats"><div class="st"><small>문항 수</small><b>${rows.length}</b></div><div class="st"><small>평균 정답률</small><b>${pct(avg)}</b></div><div class="st"><small>총 응답 수</small><b>${rows.reduce((a, r) => a + r.total, 0)}</b></div><div class="st"><small>가장 많이 틀린 질문</small><b style="color:#d0544a">${worst ? pct(worst.rate) : '–'}</b><small>${worst ? esc(worst.text) : ''}</small></div></div>
 <table><thead><tr><th>번호</th><th>질문 · 보기별 득표</th><th>참여</th><th>정답률</th></tr></thead><tbody>${bars}</tbody></table>
 ${studs.length ? `<h2 style="margin:32px 0 8px;font-size:18px">학생별 결과</h2><table><thead><tr><th>이름</th><th>응답 문항</th><th>정답 수</th><th>정답률</th></tr></thead><tbody>${studs.map(t => `<tr><td class="n">${esc(t.name)}</td><td>${t.answered}</td><td>${t.rated ? t.correct + ' / ' + t.rated : '–'}</td><td class="n">${pct(t.rate)}</td></tr>`).join('')}</tbody></table>` : ''}
 <footer>Copyright 2026 ⓒ Edu AI APP, All Rights Reserved. | 박정원 교수(한국외국어대학교 중국학대학)</footer></main></body></html>`;
-  download(`livepoll-report-${s.replace(/[\\/:*?"<>|\s]+/g, '_')}.html`, html, 'text/html;charset=utf-8');
+  return html;
+}
+function downloadHTML() {
+  const s = $('#reportSession').value; if (!s) return toast('기록이 없습니다.');
+  download(`livepoll-report-${s.replace(/[\\/:*?"<>|\s]+/g, '_')}.html`, reportHTML(s, reportRows(s)), 'text/html;charset=utf-8');
+}
+// QUIZ HISTORY ⬇: 기록 한 건(질문 1개)의 결과 HTML
+function downloadHistHTML(id) {
+  const h = getHist().find(x => x.id === id); if (!h) return;
+  const label = [h.course, h.session, h.week].filter(Boolean).join(' · ');
+  download(`livepoll-${(label + '-' + fmtTime(h.ts)).replace(/[\\/:*?"<>|\s]+/g, '_')}.html`, reportHTML(label, [h], `질문 결과 — ${esc(label)}<br><small style="font-size:14px;color:#77777d">${fmtTime(h.ts)}</small>`), 'text/html;charset=utf-8');
 }
 
 /* =========================================================
@@ -1744,7 +1817,7 @@ function route() {
   ['create', 'live', 'history', 'ai'].forEach(t => $('#tab-' + t).hidden = t !== tab);
   if (tab === 'create') { renderForm(); renderList(); renderSets(); renderAI(); }
   if (tab === 'live') renderLive();
-  if (tab === 'history') renderHistory();
+  if (tab === 'history') renderHistory(); else renderHistTable();
   if (tab === 'ai') renderAI();
 }
 window.addEventListener('hashchange', route);
@@ -1793,6 +1866,10 @@ document.addEventListener('click', e => {
     case 'new-room': ask('새 방 코드를 만들까요? 학생들은 새 QR로 다시 접속해야 합니다.', '새로 만들기').then(ok => { if (!ok) return; Bus.unsub(Bus.topic(S.room, 'client')); S.room = genRoom(); S.roster = {}; phase = 'lobby'; Bus.join(S.room); Bus.sub(Bus.topic(S.room, 'client')); saveHost(); broadcastState(); renderRoomPanel(); }); break;
     // history
     case 'h-reopen': reopenHistory(id); break;
+    case 'h-html': downloadHistHTML(id); break;
+    case 'h-res': openHistResult(id); break;
+    case 'h-edit': histEditId = id; renderHistTable(); break;
+    case 'h-save': saveHistEdit(id); break;
     case 'h-del': ask('이 기록을 삭제할까요?', '삭제', true).then(ok => { if (ok) { LS.set('lp_history', getHist().filter(h => h.id !== id)); renderHistory(); } }); break;
     case 'hist-clear': if (getHist().length) ask('모든 기록을 삭제할까요? 되돌릴 수 없습니다.', '모두 삭제', true).then(ok => { if (ok) { LS.set('lp_history', []); renderHistory(); } }); break;
     case 'dl-csv': downloadCSV(); break;
@@ -1838,6 +1915,7 @@ document.addEventListener('input', e => {
 function renderAIHint() { const p = PROVIDERS[AI.provider]; $('#aiProvHint').innerHTML = KEYS[AI.provider] ? `현재: <b>${p.name}</b> · ${esc(AI.models[AI.provider])}` : `<b>키 없음</b> — AI 설정 탭에서 ${p.name} 키를 입력하세요.`; }
 document.addEventListener('change', e => {
   if (e.target.id === 'histFilter') renderHistory();
+  if (e.target.dataset.hWeek) { const v = e.target.value; setHist(e.target.dataset.hWeek, h => { h.week = v; }); toast(v ? `${v}로 저장했습니다.` : '주차를 비웠습니다.'); }
   if (e.target.id === 'reportSession') renderReport();
   if (e.target.id === 'fileImport' && e.target.files[0]) { importJSON(e.target.files[0]); e.target.value = ''; }
 });
@@ -1848,7 +1926,10 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.id === 'stuCode') { e.preventDefault(); $('[data-act="stu-join"]').click(); return; }
   if (e.key === 'Enter' && e.target.id === 'setName') { e.preventDefault(); saveSet(); return; }
   if (e.key === 'Enter' && e.target.id === 'aiTopic') { e.preventDefault(); aiGenerate(); return; }
-  if (!$('#askModal').hidden || $('#helpDlg').open || $('#tab-live').hidden || $('#host').hidden) return;
+  const hid = e.target.dataset?.hCourse || e.target.dataset?.hSession;
+  if (hid && e.key === 'Enter') { e.preventDefault(); saveHistEdit(hid); return; }
+  if (hid && e.key === 'Escape') { e.preventDefault(); histEditId = null; renderHistTable(); return; }
+  if (!$('#askModal').hidden || $('#helpDlg').open || $('#hResDlg').open || $('#tab-live').hidden || $('#host').hidden) return;
   const tg = e.target; if (tg.matches('input,textarea,select,[contenteditable]') || e.ctrlKey || e.metaKey || e.altKey) return;
   if (phase === 'lobby') {
     if (e.code === 'Space') { e.preventDefault(); if (tg.matches('button')) tg.blur(); startQuiz(); }
@@ -1909,7 +1990,7 @@ const HELP_STEPS = [
     '결과 화면의 <b>⬇ 결과 CSV</b>로 문항별·학생별 결과를 엑셀 파일로 받는다.',
     '<b>🗂 기록·리포트</b> 탭에서 회차별 평균 정답률, 가장 많이 틀린 질문, 학생별 결과를 보고 CSV·HTML로 내려받는다.'] },
   { t: '기록 관리와 질문 세트', img: ['08-history'], d: [
-    '<b>QUIZ HISTORY</b> 표에서 지난 결과를 <b>다시 열기</b>하거나 삭제한다.',
+    '모든 탭 맨 아래 <b>QUIZ HISTORY</b> 표(일시·교과목·주차·문항·열기·HTML·결과·수정·삭제)에서 지난 결과를 <b>다시 열기</b>, 결과 HTML 저장, 📋 결과 보기, 교과목·회차 수정, 삭제한다. <b>주차</b>(1~16주차)는 고르면 바로 저장된다.',
     '질문 만들기 탭의 <b>📦 QUESTION SET</b>에 이름을 붙여 저장하고 다음 수업에 불러온다.',
     '<b>⬇ JSON 내보내기 / ⬆ JSON 가져오기</b>로 다른 컴퓨터나 GitHub 공개 주소로 질문을 옮긴다.'] },
 ];
@@ -1938,6 +2019,9 @@ $('#helpDlg').addEventListener('keydown', e => {
   if (e.key === 'ArrowRight') { e.preventDefault(); renderHelp(helpAt + 1); }
   if (e.key === 'ArrowLeft') { e.preventDefault(); renderHelp(helpAt - 1); }
 });
+
+$('#hResClose').onclick = () => $('#hResDlg').close();
+$('#hResDlg').addEventListener('click', e => { if (e.target === $('#hResDlg')) $('#hResDlg').close(); });
 
 $('#verChip').textContent = 'v' + VERSION;
 (() => { const d = new Date(), p = n => String(n).padStart(2, '0');

@@ -129,6 +129,10 @@
   .tbl th { font-weight: 600; color: var(--mute); background: #e4e4e3; padding: .6rem .7rem; white-space: nowrap; }
   .tbl td { padding: .55rem .7rem; border-top: 1px solid rgba(0,0,0,.06); vertical-align: middle; }
   .tbl tbody tr:hover td { background: rgba(255,255,255,.45); }
+  /* 히스토리 주차 선택: 음각 작은 칸 */
+  .wk-sel { width: 100%; max-width: 5rem; background: var(--sunk); border: 1px solid rgba(0,0,0,.05); border-radius: 9999px; box-shadow: var(--press);
+    padding: .2rem .4rem; font-size: 11px; color: var(--ink); cursor: pointer; }
+  .wk-sel:focus-visible { outline: none; box-shadow: var(--press), var(--focus); }
   .edited { color: #1f4f9c; font-weight: 600; }
   .edited::after { content: ' ✎'; font-size: .7em; }
   /* 모달 */
@@ -412,30 +416,6 @@
     <div id="error" class="hidden rounded-2xl glass-ng px-4 py-2.5 text-sm" role="alert"></div>
     <p id="notice" class="hidden rounded-2xl glass-info px-4 py-2.5 text-xs leading-relaxed" role="status"></p>
 
-    <!-- 피드백 히스토리 -->
-    <div class="space-y-3 prof-only">
-      <div class="sec-head justify-between">
-        <span>🗂 FEEDBACK HISTORY <small>—— 채점 세트 기록</small></span>
-        <span class="font-disp text-xs">TOTAL <b id="historyCount">0</b></span>
-      </div>
-      <div class="glass rounded-2xl overflow-hidden">
-        <table class="w-full text-xs table-fixed tbl">
-          <colgroup><col class="w-[4.9rem]"><col><col class="w-[2.4rem]"><col class="w-[2.3rem]"><col class="w-[2.9rem]"><col class="w-[2.3rem]"><col class="w-[2.3rem]"></colgroup>
-          <thead><tr>
-            <th scope="col" class="text-left !px-3">일시</th>
-            <th scope="col" class="text-left !px-2 truncate">교과목 · 과제</th>
-            <th scope="col" class="!px-1">인원</th>
-            <th scope="col" class="!px-1">열기</th>
-            <th scope="col" class="!px-1">보고서</th>
-            <th scope="col" class="!px-1">수정</th>
-            <th scope="col" class="!px-1">삭제</th>
-          </tr></thead>
-          <tbody id="historyBody"></tbody>
-        </table>
-      </div>
-      <p id="historyNote" class="text-[11px] text-mute" role="status"></p>
-    </div>
-
     <!-- 일괄 채점 입구 -->
     <div class="space-y-3 prof-only">
       <div class="sec-head justify-between">
@@ -651,6 +631,31 @@
 
 </main>
 
+<!-- 피드백 히스토리: 화면 맨 아래 전체 폭 -->
+<section id="historySec" class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pb-8 space-y-3 prof-only" aria-label="FEEDBACK HISTORY">
+  <div class="sec-head justify-between">
+    <span>🗂 FEEDBACK HISTORY <small>—— 채점 세트 기록</small></span>
+    <span class="font-disp text-xs">TOTAL <b id="historyCount">0</b></span>
+  </div>
+  <div class="glass rounded-2xl overflow-x-auto">
+    <table class="w-full min-w-[46rem] text-xs table-fixed tbl">
+      <thead><tr>
+        <th scope="col" class="text-left !px-3 w-[5.5rem]">일시</th>
+        <th scope="col" class="text-left !px-2">교과목</th>
+        <th scope="col" class="!px-1 w-[5.5rem]">주차</th>
+        <th scope="col" class="!px-1 w-[3rem]">문항</th>
+        <th scope="col" class="!px-1 w-[3rem]">열기</th>
+        <th scope="col" class="!px-1 w-[3rem]">HTML</th>
+        <th scope="col" class="!px-1 w-[3rem]">결과</th>
+        <th scope="col" class="!px-1 w-[3rem]">수정</th>
+        <th scope="col" class="!px-1 w-[3rem]">삭제</th>
+      </tr></thead>
+      <tbody id="historyBody"></tbody>
+    </table>
+  </div>
+  <p id="historyNote" class="text-[11px] text-mute" role="status"></p>
+</section>
+
 <footer class="relative z-10 mt-6 glass !border-x-0 !border-b-0 !rounded-none">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-[#5e5e64]">
     <p class="font-disp tracking-wide">Copyright 2026 ⓒ Edu AI APP, All Rights Reserved.</p>
@@ -842,6 +847,7 @@ window.HELP_IMG = {
 </script>
 <script>
 // 화면·저장 파일에 표시되는 앱 버전. 수정할 때마다 올림: 새 기능 → 둘째 자리, 고침·디자인 → 셋째 자리
+// v1.10.0 FEEDBACK HISTORY를 화면 맨 아래 전체 폭으로 이동, 열 통일(일시·교과목·주차·문항·열기·HTML·결과·수정·삭제), 주차(1~16주차) 선택 즉시 저장, HTML=분석 보고서 파일 다운로드·결과=보고서 보기
 // v1.9.0  헤더 날짜 왼쪽에 📖 사용법 팝업 추가(10단계 설명 + 작은 화면 캡처 내장, 학생용 HTML은 학생 단계만, 휴대폰은 아이콘만)
 // v1.8.1  일괄 채점 섹션을 오른쪽 열 맨 위(FEEDBACK BOARD 자리)로 이동
 // v1.8.0  분석 결과 보고서: FEEDBACK HISTORY의 HTML 열 → 세트별 보고서 보기(요약·인사이트·차트·영역별 분석·키워드·독창성·유사도·AI 비교·학생표·루브릭, 인쇄/PDF·HTML 저장), 일괄 채점 툴바에도 버튼
@@ -856,7 +862,7 @@ window.HELP_IMG = {
 //         수정안 적용·무시와 본문 강조, 피드백 강도·언어, 재채점 비교 차트
 // v1.1.0  STEP 2 AI 연결(Claude·OpenAI·Gemini, 연결 확인·모델 제안), JSON 재요청, 키 저장 설정, COURSE INFO 저장·내보내기
 // v1.0.0  STEP 1 기본 골격: 에세이 입력·실시간 통계, 레이더 차트·영역별 피드백·문장 수정 카드, 샘플 모드, 루브릭 모달
-const APP_VERSION = 'v1.9.0';
+const APP_VERSION = 'v1.10.0';
 const BOOT = window.__BOOT__ || null;
 const STUDENT = BOOT?.mode === 'student';
 // 학생용 HTML을 만들 원본: 스크립트가 화면을 바꾸기 전에 문서를 그대로 복사
@@ -1089,8 +1095,8 @@ const HELP_STEPS = [
     '학생 줄의 <b>✉</b>를 누르면 종합 피드백 메일 초안이 나온다. 고친 뒤 <b>복사</b>하거나 <b>메일 앱으로 열기</b>로 보낸다. <b>메일 초안 전체 ↓</b>는 CSV로 받는다.'] },
   { t: '심화 분석과 보고서·히스토리', prof: true, img: ['18_originality', '21_report'], d: [
     '<b>🔍 DEEP ANALYSIS</b>에서 워드클라우드·조건 충족률·글 길이×총점·영역 상관·히트맵과 <b>가장 독창적인 관점 TOP 5</b>를 본다.',
-    '<b>히스토리 저장 ★</b>을 누르면 루브릭·과제 설명·채점 결과가 <b>FEEDBACK HISTORY</b>에 남는다. 표에서 열기·보고서·수정·삭제를 한다.',
-    '<b>📊</b> 버튼이나 <b>분석 보고서 📊</b>를 누르면 분석 결과 보고서가 열리고, 인쇄·PDF·HTML 저장을 할 수 있다.'] }
+    '<b>히스토리 저장 ★</b>을 누르면 루브릭·과제 설명·채점 결과가 <b>FEEDBACK HISTORY</b>에 남는다. 표는 화면 맨 아래에 있고, <b>주차</b>(1~16주차)를 고르면 바로 저장된다. 문항은 채점 인원이다. 열기·HTML(보고서 파일 ↓)·결과(보고서 보기)·수정·삭제를 한다.',
+    '표의 <b>결과 📊</b> 버튼이나 <b>분석 보고서 📊</b>를 누르면 분석 결과 보고서가 열리고, 인쇄·PDF·HTML 저장을 할 수 있다.'] }
 ].filter(s => !STUDENT || !s.prof);
 let helpAt = 0;
 function renderHelp(i) {
@@ -3068,14 +3074,28 @@ function renderHistory() {
     const d = new Date(h.updatedAt || h.at);
     const n = (h.rows || []).filter(r => r.result).length;
     const icon = (act, label, sym, extra = '') => `<td class="text-center !px-1"><button type="button" data-h="${act}" data-id="${h.id}" class="pill w-7 h-7 text-[11px] ${extra}" title="${label}" aria-label="${label}">${sym}</button></td>`;
+    const none = '<td class="text-center text-mute !px-1" title="채점 결과 없음">—</td>';
+    const wk = h.week || '';
     return `<tr>
       <td class="font-disp text-[11px] !px-3 leading-4">${d.getFullYear() % 100}.${p(d.getMonth() + 1)}.${p(d.getDate())}<span class="block text-mute">${p(d.getHours())}:${p(d.getMinutes())}</span></td>
       <td class="!px-2 min-w-0"><p class="truncate font-bold">${esc(h.course.course) || '—'}</p><p class="truncate text-[10px] text-mute">${esc(h.course.title) || '과제명 없음'} · ${h.rubric.criteria.length}영역</p></td>
-      <td class="text-center font-disp !px-1">${n}</td>
-      ${icon('open', '열기', '↗')}${icon('report', '분석 결과 보고서 보기', '📊')}${icon('edit', '수정', '✎')}${icon('del', '삭제', '×', 'pill-danger')}
+      <td class="text-center !px-1"><select class="wk-sel" data-wk="${h.id}" aria-label="주차 선택">${WEEKS.map(w => `<option value="${w}"${w === wk ? ' selected' : ''}>${w || '—'}</option>`).join('')}</select></td>
+      <td class="text-center font-disp !px-1" title="채점 인원">${n}</td>
+      ${icon('open', '열기', '↗')}${icon('html', '분석 결과 보고서 HTML 다운로드', '↓')}${n ? icon('report', '채점 결과 보기 (분석 결과 보고서)', '📊') : none}${icon('edit', '수정', '✎')}${icon('del', '삭제', '×', 'pill-danger')}
     </tr>`;
-  }).join('') : '<tr><td colspan="7" class="text-center text-mute py-5">저장한 채점 세트가 없습니다. 루브릭·과제를 정한 뒤 "히스토리 저장"을 누르세요.</td></tr>';
+  }).join('') : '<tr><td colspan="9" class="text-center text-mute py-5">저장한 채점 세트가 없습니다. 루브릭·과제를 정한 뒤 "히스토리 저장"을 누르세요.</td></tr>';
 }
+// 주차: 고르면 바로 그 기록에 저장 (week: "3주차" 또는 "")
+const WEEKS = ['', ...Array.from({ length: 16 }, (_, i) => `${i + 1}주차`)];
+$('historyBody').addEventListener('change', e => {
+  const s = e.target.closest('[data-wk]');
+  if (!s) return;
+  const h = histList.find(x => x.id === s.dataset.wk);
+  if (!h) return;
+  h.week = s.value;
+  const ok = saveHistoryList();
+  $('historyNote').textContent = ok ? `✔ 주차를 ${h.week || '미지정(—)'}(으)로 저장했습니다.` : '⚠ 브라우저 저장이 막혀 주차를 보관하지 못했습니다.';
+});
 $('historyBody').addEventListener('click', e => {
   const b = e.target.closest('[data-h]');
   if (!b) return;
@@ -3089,6 +3109,9 @@ $('historyBody').addEventListener('click', e => {
     (h.rows?.length ? $('batch') : $('rubricList')).scrollIntoView({ behavior: 'smooth', block: 'start' });
   } else if (b.dataset.h === 'report') {
     showReport(h);
+  } else if (b.dataset.h === 'html') {
+    download(buildReportHTML(h), `분석보고서_${h.course.course || '과목'}_${h.course.title || '과제'}${h.week ? '_' + h.week : ''}.html`);
+    $('historyNote').textContent = `↓ "${name}" 분석 결과 보고서 HTML을 내려받았습니다.`;
   } else if (b.dataset.h === 'edit') {
     if (batchRows.length && !confirm('지금 불러온 일괄 채점 목록을 이 세트로 바꿀까요?')) return;
     loadSet(h);

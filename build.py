@@ -1,27 +1,34 @@
-"""교육 웹앱10 단일 파일 빌드: 원본 10개 HTML을 base64로 셸에 내장."""
-import base64, pathlib, sys
+"""교육 웹앱10 단일 파일 빌드: apps/01.html ~ apps/10.html 을 base64로 셸에 내장.
 
-SRC = pathlib.Path(sys.argv[1])
+  python build.py                      # apps/ 의 현재 파일로 빌드 (기본)
+  python build.py <웹앱 10종 폴더>      # 폴더의 "NN 이름.html" 10개를 apps/ 로 가져온 뒤 빌드
+  python build.py <폴더|-> <파일> ...   # 가져오면서 번호가 같은 앱을 지정 파일로 교체 (- 는 폴더 없이 교체만)
+
+apps/ 가 원본입니다. 앱을 고치면 apps/NN.html 을 직접 고치고 다시 빌드하세요.
+"""
+import base64, pathlib, shutil, sys
+
 HERE = pathlib.Path(__file__).parent
+APPS = HERE / "apps"
 OUT = HERE / "교육 웹앱10.html"
-
-files = sorted(SRC.glob("[0-9][0-9] *.html"))
-assert len(files) == 10, [f.name for f in files]
-
-# 추가 인자: 교체할 웹앱 파일 (파일명 앞 두 자리 번호로 대체)
-for o in map(pathlib.Path, sys.argv[2:]):
-    files = [o if f.name[:2] == o.name[:2] else f for f in files]
-
-APPS = HERE / "apps"  # 서버 배포용 개별 사본 (server.js가 apps/XX.html로 서비스)
 APPS.mkdir(exist_ok=True)
 
+args = sys.argv[1:]
+if args and args[0] != "-":
+    files = sorted(pathlib.Path(args[0]).glob("[0-9][0-9] *.html"))
+    assert len(files) == 10, [f.name for f in files]
+    for f in files:
+        shutil.copyfile(f, APPS / f"{f.name[:2]}.html")
+for o in map(pathlib.Path, args[1:]):
+    shutil.copyfile(o, APPS / f"{o.name[:2]}.html")
+
+ids = [f"{i:02d}" for i in range(1, 11)]
 blocks = []
-for f in files:
-    app_id = f.name[:2]
+for app_id in ids:
+    f = APPS / f"{app_id}.html"
     b64 = base64.b64encode(f.read_bytes()).decode("ascii")
-    (APPS / f"{app_id}.html").write_bytes(f.read_bytes())
     blocks.append(f'<script type="application/octet-stream" id="app-{app_id}">{b64}</script>')
-    print(app_id, f.name, f.stat().st_size)
+    print(app_id, f.stat().st_size)
 
 tpl = (HERE / "shell_template.html").read_text(encoding="utf-8")
 OUT.write_text(tpl.replace("/*__APPS__*/", "\n".join(blocks)), encoding="utf-8")

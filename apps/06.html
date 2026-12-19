@@ -729,18 +729,6 @@
           <button id="sampleBtn" type="button" class="pill px-4 py-3 text-xs">샘플 교재 불러오기</button>
         </div>
       </div>
-
-      <!-- 히스토리 -->
-      <div class="space-y-3">
-        <div class="sec-head">🗂 EBOOK HISTORY <small>—— 저장한 교재</small><span id="histCount" class="ml-auto font-disp text-mute"></span></div>
-        <div class="glass rounded-[1.4rem] p-3 sm:p-4 overflow-x-auto">
-          <table class="tbl stack">
-            <thead><tr><th>일시</th><th>교과목·교재명</th><th>장 수</th><th>관리</th></tr></thead>
-            <tbody id="histBody"></tbody>
-          </table>
-          <p id="histEmpty" class="text-xs text-mute py-3 text-center">아직 저장한 교재가 없습니다. 오른쪽 <b class="text-ink">히스토리 저장</b>을 누르세요.</p>
-        </div>
-      </div>
     </div>
 
     <!-- 오른쪽: 현재 교재 · 배포 · 편집기 -->
@@ -795,6 +783,18 @@
         </div>
         <p class="text-[11px] text-mute">제목·본문을 고치고 ▲▼로 순서를 바꾼 뒤 <b class="text-ink">변경 적용</b>을 누르세요. 절마다 AI로 다시 쓸 수 있습니다.</p>
         <div id="editor" class="space-y-4"></div>
+      </div>
+    </div>
+
+    <!-- 맨 아래: 히스토리 (전체 너비) -->
+    <div class="lg:col-span-2 space-y-3 min-w-0" id="histSection">
+      <div class="sec-head">🗂 EBOOK HISTORY <small>—— 저장한 교재</small><span id="histCount" class="ml-auto font-disp text-mute"></span></div>
+      <div class="glass rounded-[1.4rem] p-3 sm:p-4 overflow-x-auto">
+        <table class="tbl min-w-[50rem]">
+          <thead><tr><th>일시</th><th>교과목</th><th>주차</th><th>문항</th><th>열기</th><th>HTML</th><th>결과</th><th>수정</th><th>삭제</th></tr></thead>
+          <tbody id="histBody"></tbody>
+        </table>
+        <p id="histEmpty" class="text-xs text-mute py-3 text-center">아직 저장한 교재가 없습니다. 위 <b class="text-ink">📚 CURRENT EBOOK</b>의 <b class="text-ink">💾 히스토리 저장</b>을 누르세요.</p>
       </div>
     </div>
   </section>
@@ -930,6 +930,7 @@ const APP_SOURCE = (() => {
 })();
 
 // 화면·내려받는 파일에 표시되는 앱 버전. 수정할 때마다 올림: 새 기능 → 둘째 자리, 고침·디자인 → 셋째 자리
+// v1.13.0 EBOOK HISTORY를 STUDIO 맨 아래(전체 너비)로 옮기고 열 통일: 일시·교과목(교재명)·주차(1~16주차 선택·즉시 저장)·문항(장 수)·열기·HTML·결과(학습 집계)·수정·삭제
 // v1.12.0 헤더 날짜 왼쪽에 사용법 팝업 추가(9단계 설명 + 작은 화면 캡처 내장, 학생용 화면에서는 숨김)
 // v1.11.0 읽은 시간 기록(페이지별·유휴 1분 제외, 예상 시간 대비, 정독 판정) → 요약 노트 표시, 제출·학습 집계(학생별·장별)·CSV
 // v1.10.1 학생용(공유 링크·학생용 HTML)에서 퀴즈 '다시 풀기'·'모두 다시 풀기' 제거: 문항마다 한 번만 풀이
@@ -945,7 +946,7 @@ const APP_SOURCE = (() => {
 // v1.2.0  STEP 3: 입력 탭(TEXT·FILE·AI 집필), 표·코드·이미지·인용·각주·수식, 확인 문제, 진도율·북마크·이어 읽기, 검색 범위·하이라이트 필터, TTS
 // v1.1.0  STEP 2: AI 설정(Claude·OpenAI·Gemini)·연결 확인·모델 제안, AI 페이지 요약·AI에게 묻기, COURSE INFO, 설정 내보내기/불러오기
 // v1.0.0  STEP 1: 목차 자동 생성, 장·절 페이지, 형광펜·메모·검색, 자동 저장, TXT·MD 내보내기
-const APP_VERSION = 'v1.12.0';
+const APP_VERSION = 'v1.13.0';
 let STUDENT = window.__PAGELAB_BOOK__ || null; // 학생용 파일(또는 공유 링크 #book=)이면 교재 데이터가 들어 있음
 
 const $ = id => document.getElementById(id);
@@ -2705,25 +2706,41 @@ $('histSaveBtn').onclick = () => {
   if (draftDirty && confirm('편집기에 적용하지 않은 변경이 있습니다. 적용한 뒤 저장할까요?')) applyDraft();
   const entry = { hid: uid(), savedAt: Date.now(), course: course.course, book: clone(book) };
   const i = histList.findIndex(h => h.book.id === book.id);
-  if (i >= 0) { entry.hid = histList[i].hid; histList.splice(i, 1); }
+  if (i >= 0) { entry.hid = histList[i].hid; entry.week = histList[i].week || ''; histList.splice(i, 1); } // 덮어써도 주차는 유지
   histList.unshift(entry);
   const ok = saveHistory();
   renderHistory(); renderStudioInfo();
   toast(ok ? '💾 히스토리에 저장했습니다' : '⚠ 브라우저 저장이 막혀 이번 세션에서만 유지됩니다', 3000);
 };
+const WEEKS = Array.from({ length: 16 }, (_, i) => `${i + 1}주차`);
+const subCount = bookId => { try { return Object.values(subs).filter(s => s.book?.id === bookId).length; } catch { return 0; } }; // 이 교재로 들어온 학생 제출 수 (집계는 STUDIO로 돌아올 때 다시 그림)
 function renderHistory() {
-  $('histCount').textContent = histList.length ? `${histList.length}권` : '';
+  $('histCount').textContent = histList.length ? `TOTAL ${histList.length}권` : '';
   $('histEmpty').classList.toggle('hidden', histList.length > 0);
-  $('histBody').innerHTML = histList.map(h => `<tr data-hid="${h.hid}">
-    <td data-label="일시" class="font-disp whitespace-nowrap">${fmtTime(h.savedAt)}</td>
-    <td data-label="교과목·교재명" class="min-w-0"><span class="min-w-0 text-right sm:text-left"><span class="block text-[10px] text-mute">${esc(h.course || '과목 미입력')}${h.book.id === book?.id ? ' · 열림' : ''}</span><b class="break-keep">${esc(h.book.title)}</b></span></td>
-    <td data-label="장 수" class="font-disp">${h.book.chapters.length}</td>
-    <td class="acts"><div class="flex flex-wrap gap-1">
-      <button type="button" class="pill px-2.5 py-1 text-[11px]" data-h="open">열기</button>
-      <button type="button" class="pill px-2.5 py-1 text-[11px]" data-h="html">HTML 다운로드</button>
-      <button type="button" class="pill px-2.5 py-1 text-[11px]" data-h="edit">수정</button>
-      <button type="button" class="pill px-2.5 py-1 text-[11px] hover:text-ng" data-h="del">삭제</button></div></td></tr>`).join('');
+  $('histBody').innerHTML = histList.map(h => {
+    const w = h.week || '', n = subCount(h.book.id);
+    return `<tr data-hid="${h.hid}">
+    <td class="font-disp whitespace-nowrap">${fmtTime(h.savedAt)}</td>
+    <td class="min-w-0 !text-left"><b class="block text-[13px] break-keep">${esc(h.course || '과목 미입력')}${h.book.id === book?.id ? ' <span class="text-[10px] font-normal text-mute">· 열림</span>' : ''}</b><span class="block text-[11px] text-mute break-keep">${esc(h.book.title)}</span></td>
+    <td><select data-hweek class="field !w-auto !min-h-0 !py-1 !pl-2.5 !pr-7 !text-[12px]" aria-label="주차 선택">
+      <option value=""${w ? '' : ' selected'}>—</option>${WEEKS.map(x => `<option value="${x}"${x === w ? ' selected' : ''}>${x}</option>`).join('')}</select></td>
+    <td class="font-disp whitespace-nowrap" title="장 수">${h.book.chapters.length}장</td>
+    <td><button type="button" class="pill px-2.5 py-1 text-[11px]" data-h="open">열기</button></td>
+    <td><button type="button" class="pill px-2.5 py-1 text-[11px]" data-h="html" aria-label="학생용 eBook HTML 다운로드">HTML ↓</button></td>
+    <td>${n ? `<button type="button" class="pill px-2.5 py-1 text-[11px]" data-h="res" aria-label="학습 집계 보기">결과 <span class="font-disp text-mute">${n}명</span></button>` : '<span class="text-mute" title="이 교재로 들어온 학생 제출이 없습니다">—</span>'}</td>
+    <td><button type="button" class="pill px-2.5 py-1 text-[11px]" data-h="edit">수정</button></td>
+    <td><button type="button" class="pill px-2.5 py-1 text-[11px] hover:text-ng" data-h="del" aria-label="삭제">✕</button></td></tr>`;
+  }).join('');
 }
+$('histBody').onchange = e => {
+  const sel = e.target.closest('[data-hweek]');
+  if (!sel) return;
+  const h = histList.find(x => x.hid === sel.closest('[data-hid]').dataset.hid);
+  if (!h) return;
+  h.week = sel.value;
+  saveHistory();
+  toast(h.week ? `주차를 ${h.week}로 저장했습니다` : '주차를 비웠습니다');
+};
 $('histBody').onclick = e => {
   const b = e.target.closest('[data-h]');
   if (!b) return;
@@ -2732,6 +2749,11 @@ $('histBody').onclick = e => {
   const act = b.dataset.h;
   if (act === 'open') { setBook(clone(h.book), { resume: true }); renderHistory(); showView('reader'); toast(`📖 「${h.book.title}」을(를) 열었습니다`); }
   if (act === 'html') downloadStudent(h.book);
+  if (act === 'res') {
+    showView('stats');
+    const others = Object.values(subs).filter(s => s.book?.id !== h.book.id).length;
+    toast(`📊 「${h.book.title}」 제출 ${subCount(h.book.id)}명${others ? ` · 다른 교재 제출 ${others}명도 함께 집계됩니다` : ''}`, 3500);
+  }
   if (act === 'edit') { setBook(clone(h.book)); renderHistory(); $('editor').scrollIntoView({ behavior: 'smooth', block: 'start' }); toast('편집기에서 수정한 뒤 변경 적용 → 히스토리 저장을 누르세요', 3500); }
   if (act === 'del' && confirm(`「${h.book.title}」을(를) 히스토리에서 삭제할까요?`)) { histList = histList.filter(x => x !== h); saveHistory(); renderHistory(); renderStudioInfo(); }
 };
@@ -3253,7 +3275,7 @@ const HELP_STEPS = [
   { t: '디자인·편집·히스토리', img: ['10_current_ebook', '16_editor'], d: [
     '<b>📚 CURRENT EBOOK</b>의 <b>🎨 디자인 템플릿</b>(클래식 명조·모던 고딕·매거진·스터디 노트·고대비)을 고른다. 학생용에도 그대로 적용된다.',
     '<b>✏️ EDITOR</b>에서 장·절 제목과 본문을 고치고 ▲▼로 순서를 바꾼 뒤 <b>변경 적용</b>을 누른다. 절마다 <b>AI로 다시 쓰기</b>도 된다.',
-    '<b>💾 히스토리 저장</b>을 누르면 왼쪽 아래 EBOOK HISTORY 표에 남아, 나중에 열기·HTML 다운로드·수정·삭제를 한다.'] },
+    '<b>💾 히스토리 저장</b>을 누르면 STUDIO 맨 아래 EBOOK HISTORY 표에 남는다. 주차를 고르고 열기·HTML 다운로드·결과(학습 집계)·수정·삭제를 한다.'] },
   { t: '학생 배포와 제출', img: ['18_student_gate', '19_submit_modal'], d: [
     '<b>⬇ 배포·내려받기</b>에서 <b>🔗 Share URL</b>로 공유 링크를 만들거나, <b>학생용 HTML</b>·<b>한글 HWPX</b>·<b>PDF</b>로 내려받는다.',
     '공유 링크는 GitHub Pages 같은 <b>공개 주소</b>에서 앱을 열고 만들어야 학생이 열 수 있다.',

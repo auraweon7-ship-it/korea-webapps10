@@ -528,24 +528,9 @@
       </div>
     </div>
 
-    <!-- 히스토리 -->
-    <div class="space-y-3" data-prof>
-      <button type="button" class="sec-head sec-toggle w-full text-left" aria-expanded="true" aria-controls="body-hist" data-collapse="hist">
-        🗂 TUTOR HISTORY <small>—— 저장한 참고자료 세트</small>
-        <span class="ml-auto flex items-center gap-2 min-w-0"><span class="sec-sum" id="sum-hist"></span><span class="chev" aria-hidden="true"></span></span>
-      </button>
-      <div id="body-hist">
-        <div class="glass-chip rounded-2xl overflow-x-auto">
-          <table class="tbl tbl-cards">
-            <thead><tr><th>일시</th><th>교과목·주제</th><th class="text-center">자료</th><th class="text-center">열기</th><th class="text-center">HTML</th><th class="text-center">수정</th><th class="text-center">삭제</th></tr></thead>
-            <tbody id="histBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
 
     <!-- 질문 분석 -->
-    <div class="space-y-3 pb-2" data-prof>
+    <div id="analytics" class="space-y-3 pb-2" data-prof>
       <div class="sec-head">📊 QUESTION ANALYTICS <small>—— 학생 대화 파일(JSON) 분석</small></div>
       <p class="text-xs text-mute leading-5">학생이 제출한 대화 기록 파일을 여러 개 한꺼번에 불러와 참여 인원, 학생별 질문 수, 자주 나온 질문·키워드, 자료에 없어 답하지 못한 질문을 정리합니다.</p>
       <div class="flex flex-wrap gap-2">
@@ -601,6 +586,22 @@
         <button id="stopBtn" type="button" class="pill h-11 px-5 text-sm shrink-0 hidden">■ 중지</button>
       </form>
       <p class="mt-1.5 text-[10px] text-mute hidden sm:block">Enter 보내기 · Shift+Enter 줄바꿈 · 답변은 수업자료를 근거로 하며 틀릴 수 있어요</p>
+    </div>
+  </section>
+
+  <!-- 히스토리 (화면 맨 아래, 교수 화면만) -->
+  <section id="histSection" class="space-y-3 min-w-0 px-4 sm:px-0 pb-2 lg:col-span-2" data-prof aria-label="튜터 히스토리">
+    <button type="button" class="sec-head sec-toggle w-full text-left" aria-expanded="true" aria-controls="body-hist" data-collapse="hist">
+      🗂 TUTOR HISTORY <small>—— 저장한 참고자료 세트</small>
+      <span class="ml-auto flex items-center gap-2 min-w-0"><span class="sec-sum" id="sum-hist"></span><span class="chev" aria-hidden="true"></span></span>
+    </button>
+    <div id="body-hist">
+      <div class="glass-chip rounded-2xl overflow-x-auto">
+        <table class="tbl min-w-[46rem]">
+          <thead><tr><th scope="col">일시</th><th scope="col">교과목</th><th scope="col">주차</th><th scope="col" class="text-center">문항</th><th scope="col" class="text-center">열기</th><th scope="col" class="text-center">HTML</th><th scope="col" class="text-center">결과</th><th scope="col" class="text-center">수정</th><th scope="col" class="text-center">삭제</th></tr></thead>
+          <tbody id="histBody"></tbody>
+        </table>
+      </div>
     </div>
   </section>
 </main>
@@ -747,6 +748,7 @@ window.HELP_IMG = {
 <script id="deployData" type="application/json">null</script>
 <script>
 // 화면·저장 파일에 표시되는 앱 버전. 수정할 때마다 올림: 새 기능 → 둘째 자리, 고침·디자인 → 셋째 자리
+// v1.18.0 TUTOR HISTORY를 화면 맨 아래 전체 너비로 옮기고 9열(일시·교과목·주차·문항·열기·HTML·결과·수정·삭제)로 통일: 주차 선택 저장, 결과 버튼으로 그 세트의 학생 대화 분석 열기, 히스토리에서 내려받은 챗봇 HTML은 세트 ID를 담음
 // v1.17.0 헤더 날짜 왼쪽에 📖 사용법 팝업 추가(9단계 설명 + 작은 화면 캡처 내장)
 // v1.16.0 교수님별 API 키: 🔑 AI SETTING의 키를 서버(/api/seal)가 암호화해 과목 자료에 담고, 학생 질문 때 서버가 풀어 AI 호출 (Vercel 환경 변수 AI_KEY 불필요, TUTORBOT_SECRET만)
 // v1.15.5 구글 드라이브 불러오기 오류 안내 개선(중계 기능 없음·로그인 필요를 구분), 공개 리더는 원래 공유 주소로도 재시도
@@ -790,7 +792,7 @@ window.HELP_IMG = {
 // v1.2.0  STEP 3 추천 질문 자동 생성, TEXT·FILE·URL 자료 쌓기, 출처 칩, 힌트 단계, 스트리밍·중지·다시 생성, 말투·길이·언어
 // v1.1.0  STEP 2 AI 설정 모달(Claude·OpenAI·Gemini), 연결 확인·모델 제안, 설정 저장·내보내기, 접는 패널
 // v1.0.0  STEP 1 기본 골격: 참고자료 패널, 메신저 채팅, 추천 질문, TXT 저장
-const APP_VERSION = 'v1.17.0';
+const APP_VERSION = 'v1.18.0';
 
 // 학생용 파일을 만들 때 쓰는 원본: 스크립트가 화면을 바꾸기 전에 복사 (Tailwind가 넣은 스타일은 제외)
 const SOURCE_HTML = (() => {
@@ -2348,7 +2350,7 @@ const autoTitle = () => (activeMaterials().find(m => m.kind !== 'syllabus') || a
 const setTitle = () => courseName(COURSE_CODE) || S.course.course.trim() || autoTitle();
 const currentSet = () => ({ title: setTitle(), course: { ...S.course }, materials: activeMaterials().map(m => ({ ...m })), rules: { ...S.rules } });
 function buildStudentHTML(set) {
-  const data = { id: uid(), title: set.title, course: set.course, materials: set.materials, rules: set.rules, createdAt: nowISO(), version: APP_VERSION };
+  const data = { id: set.id || uid(), title: set.title, course: set.course, materials: set.materials, rules: set.rules, createdAt: nowISO(), version: APP_VERSION };
   const json = JSON.stringify(data).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
   const re = /(<script id="deployData" type="application\/json">)[\s\S]*?(<\/script>)/;
   if (!re.test(SOURCE_HTML)) throw new Error('앱 원본에서 배포 자리를 찾지 못했습니다');
@@ -2367,8 +2369,8 @@ $('saveHist').onclick = () => {
   if (!activeMaterials().length) { toast('저장할 참고자료가 없습니다.'); return; }
   const set = { ...currentSet(), at: nowISO() };
   const i = history.findIndex(h => h.id === S.editingId);
-  if (i >= 0) history[i] = { ...set, id: S.editingId };
-  else history.unshift({ ...set, id: uid() });
+  if (i >= 0) history[i] = { ...set, id: S.editingId, week: history[i].week || '' };
+  else history.unshift({ ...set, id: uid(), week: '' });
   toast(i >= 0 ? `「${set.title}」 세트를 수정했습니다.` : `「${set.title}」 세트를 히스토리에 저장했습니다.`);
   S.editingId = null;
   persistHistory(); saveSettings(); renderHistory(); renderSummaries();
@@ -2383,21 +2385,40 @@ function loadSet(h) {
   document.querySelectorAll('[data-course]').forEach(inp => { inp.value = S.course[inp.dataset.course]; });
   saveSettings(); renderAll(); scheduleChips();
 }
+const WEEKS = Array.from({ length: 16 }, (_, i) => `${i + 1}주차`);
+// 히스토리 세트와 학생 대화 파일 연결: 챗봇 HTML의 세트 ID(setId) 또는 세트 이름(setTitle)
+const logsOfSet = h => allLogs.filter(L => (L.setId && L.setId === h.id) || (!!h.title && L.setTitle === h.title));
 function renderHistory() {
   const editing = history.some(h => h.id === S.editingId);
   $('saveHist').textContent = editing ? '히스토리 수정 저장' : '히스토리 저장';
   $('cancelEdit').classList.toggle('hidden', !editing);
-  $('histBody').innerHTML = history.length ? history.map((h, i) => `
+  $('histBody').innerHTML = history.length ? history.map((h, i) => {
+    const name = esc(h.title || h.course?.course || '세트');
+    const wk = WEEKS.includes(h.week) ? h.week : '';
+    const nRes = logsOfSet(h).length;
+    return `
     <tr${h.id === S.editingId ? ' style="background:rgba(var(--accent),.07)"' : ''}>
-      <td class="whitespace-nowrap text-mute" data-wide>${fmtDT(h.at).replace(' ', ' <br>')}</td>
-      <td class="min-w-[8rem]" data-wide><b class="block text-[12px] font-semibold">${esc(h.title || h.course?.course || '과목 미입력')}</b>${h.course?.course && h.course.course !== h.title ? `<span class="text-[11px] text-mute">${esc(h.course.course)}</span>` : ''}</td>
-      <td class="text-center" data-wide data-label="자료">${h.materials.length}개</td>
-      <td class="text-center"><button type="button" class="pill px-2.5 py-1 text-[11px]" data-h="open" data-i="${i}">열기</button></td>
-      <td class="text-center"><button type="button" class="pill px-2.5 py-1 text-[11px]" data-h="html" data-i="${i}" title="이 세트로 챗봇 HTML 내려받기">HTML ↓</button></td>
-      <td class="text-center"><button type="button" class="pill px-2.5 py-1 text-[11px]" data-h="edit" data-i="${i}">수정</button></td>
-      <td class="text-center"><button type="button" class="pill px-2.5 py-1 text-[11px]" data-h="del" data-i="${i}" aria-label="삭제">✕</button></td>
-    </tr>`).join('') : `<tr><td colspan="7" class="text-center text-mute py-6">아직 저장한 세트가 없습니다. 참고자료를 넣고 <b>히스토리 저장</b>을 누르세요.</td></tr>`;
+      <td class="whitespace-nowrap text-mute">${fmtDT(h.at).replace(' ', ' <br>')}</td>
+      <td class="min-w-[8rem]"><b class="block text-[12px] font-semibold">${esc(h.course?.course || h.title || '과목 미입력')}</b>${h.title && h.course?.course && h.course.course !== h.title ? `<span class="text-[11px] text-mute">${esc(h.title)}</span>` : ''}</td>
+      <td><select class="field !w-[5.6rem] !py-1 !px-2 !rounded-full !text-[11px]" data-week="${i}" aria-label="${name} 주차" title="주차 선택 (바로 저장)"><option value="">—</option>${WEEKS.map(w => `<option${w === wk ? ' selected' : ''}>${w}</option>`).join('')}</select></td>
+      <td class="text-center whitespace-nowrap">${h.materials.length}개</td>
+      <td class="text-center"><button type="button" class="pill px-2.5 py-1 text-[11px]" data-h="open" data-i="${i}" aria-label="${name} 열기">열기</button></td>
+      <td class="text-center"><button type="button" class="pill px-2.5 py-1 text-[11px] whitespace-nowrap" data-h="html" data-i="${i}" title="이 세트로 챗봇 HTML 내려받기" aria-label="${name} 챗봇 HTML 내려받기">HTML ↓</button></td>
+      <td class="text-center"><button type="button" class="pill px-2.5 py-1 text-[11px] whitespace-nowrap" data-h="result" data-i="${i}" title="이 세트의 학생 대화 분석${nRes ? ` (${nRes}건)` : ''}" aria-label="${name} 학생 결과 보기">결과${nRes ? ` <b class="font-disp">${nRes}</b>` : ''}</button></td>
+      <td class="text-center"><button type="button" class="pill px-2.5 py-1 text-[11px]" data-h="edit" data-i="${i}" aria-label="${name} 수정">수정</button></td>
+      <td class="text-center"><button type="button" class="pill px-2.5 py-1 text-[11px]" data-h="del" data-i="${i}" aria-label="${name} 삭제" title="삭제">✕</button></td>
+    </tr>`;
+  }).join('') : `<tr><td colspan="9" class="text-center text-mute py-6">아직 저장한 세트가 없습니다. 참고자료를 넣고 <b>히스토리 저장</b>을 누르세요.</td></tr>`;
 }
+$('histBody').onchange = e => {
+  const sel = e.target.closest('[data-week]');
+  if (!sel) return;
+  const h = history[+sel.dataset.week];
+  if (!h) return;
+  h.week = WEEKS.includes(sel.value) ? sel.value : '';
+  persistHistory();
+  toast(`「${h.title}」 — ${h.week || '주차 없음'}으로 저장했습니다.`);
+};
 $('histBody').onclick = e => {
   const b = e.target.closest('[data-h]');
   if (!b) return;
@@ -2406,9 +2427,16 @@ $('histBody').onclick = e => {
     if (!confirm(`「${h.title}」 세트를 열까요? 지금 패널의 자료는 이 세트로 바뀝니다.`)) return;
     S.editingId = null; loadSet(h); toast(`「${h.title}」 세트를 열었습니다.`);
   } else if (b.dataset.h === 'html') downloadStudent(h);
+  else if (b.dataset.h === 'result') {
+    const list = logsOfSet(h);
+    if (list.length) { openStats(list); $('statFiles').textContent += ` · 「${h.title}」 세트`; return; }
+    openPanel();
+    $('analytics').scrollIntoView({ block: 'start' });
+    toast(allLogs.length ? `불러온 대화 파일 중 「${h.title}」 세트의 파일이 없습니다.` : '「학생 대화 파일 불러오기」로 학생이 제출한 대화 파일(.json)을 먼저 불러오세요.');
+  }
   else if (b.dataset.h === 'edit') {
     S.editingId = h.id; loadSet(h);
-    setCollapsed('ref', false); $('saveHist').focus();
+    setCollapsed('ref', false); openPanel(); $('saveHist').focus();
     toast('자료·규칙을 고친 뒤 「히스토리 수정 저장」을 누르세요.');
   } else if (b.dataset.h === 'del' && confirm(`「${h.title}」 세트를 히스토리에서 삭제할까요?`)) {
     history.splice(+b.dataset.i, 1);
@@ -2420,7 +2448,7 @@ $('histBody').onclick = e => {
 // ---------- 질문 분석 ----------
 const KW_STOP = new Set(['무엇', '언제', '어디', '어떻게', '인가요', '뭔가요', '대해', '알려', '주세요', '설명', '있나요', '되나요', '하나요', '수업', '질문', '내용', '관련', '정도', '건가요', '이유', '다른', '어떤', '해주세요', '궁금해요', '궁금합니다', '힌트', '단계', '정답', '공개', '보기']);
 const tokens = t => [...new Set(String(t).split(/[^\p{L}\p{N}]+/u).map(w => stripJosa(w.length > 3 ? w.replace(ENDING, '') : w)).filter(w => w.length >= 2 && !KW_STOP.has(w) && !/^\d+$/.test(w)))];
-let logs = [], stats = null;
+let logs = [], stats = null, allLogs = []; // allLogs: 「학생 대화 파일 불러오기」로 읽은 파일 전체 (히스토리 결과 연결용)
 function analyze(list) {
   const students = new Map(), qs = [];
   for (const L of list) {
@@ -2502,7 +2530,7 @@ $('logInput').onchange = async e => {
     } catch { bad.push(f.name); }
   }
   if (bad.length) toast(`튜터봇 대화 파일이 아니어서 건너뜀: ${bad.join(', ')}`);
-  if (ok.length) openStats(ok);
+  if (ok.length) { allLogs = ok; renderHistory(); openStats(ok); }
 };
 $('demoStats').onclick = () => {
   const people = [['김하늘', '중국언어문화학부', '202611001'], ['이도윤', '중국외교통상학부', '202611002'], ['박서연', '국제학부', '202611003'], ['최민준', '중국언어문화학부', '202611004']];
@@ -2917,7 +2945,7 @@ const HELP_STEPS = [
   { t: '대화 저장과 히스토리', img: ['08_chat_save', '07_history'], d: [
     '채팅 머리의 <b>저장 ▾</b>에서 텍스트(.txt)·웹 문서(.html)·한글 문서(.hwpx)·제출 파일(.json)로 내려받는다.',
     '학생은 <b>제출 파일 .json</b>을 LMS 과제로 제출한다. 교수는 이 파일로 질문을 분석한다.',
-    '교수는 <b>히스토리 저장</b>으로 참고자료 세트를 <b>🗂 TUTOR HISTORY</b>에 남기고, 다시 열거나 삭제한다.'] },
+    '교수는 <b>히스토리 저장</b>으로 참고자료 세트를 화면 맨 아래 <b>🗂 TUTOR HISTORY</b>에 남긴다. 표는 <b>일시·교과목·주차·문항(자료 수)·열기·HTML·결과·수정·삭제</b> 순서다. <b>주차</b>를 고르면 바로 저장되고, <b>결과</b>를 누르면 불러온 학생 대화 파일 중 그 세트의 것만 분석한다.'] },
   { t: '질문 분석과 FAQ', img: ['10_analytics', '11_faq'], d: [
     '<b>📊 QUESTION ANALYTICS</b>의 <b>학생 대화 파일 불러오기</b>에 제출 파일을 여러 개 한꺼번에 넣는다.',
     '참여 인원, 학생별 질문 수, 자주 나온 질문·키워드, 자료에 없어 답하지 못한 질문을 확인한다. <b>샘플 분석 보기</b>로 미리 볼 수 있다.',

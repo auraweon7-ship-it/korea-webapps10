@@ -407,18 +407,6 @@
       <button id="generateBtn" type="button" class="pill pill-dark w-full py-3.5 text-sm font-semibold">카드 생성 →</button>
       <p id="genError" class="hidden rounded-2xl px-3 py-2 text-xs glass-ng" role="alert"></p>
 
-      <!-- 덱 히스토리 -->
-      <div class="pt-4 space-y-3">
-        <div class="sec-head">🗂 DECK HISTORY <small>—— 저장한 덱 다시 쓰기</small><span id="histCount" class="ml-auto font-disp text-[11px] text-mute"></span></div>
-        <div class="glass rounded-[1.6rem] px-2 sm:px-3 py-2">
-          <table class="tbl table-fixed">
-            <colgroup><col class="w-[3.4rem] sm:w-[4.6rem]"><col><col class="w-[2.2rem]"><col class="w-[2.3rem] sm:w-[2.6rem]"><col class="w-[2.3rem] sm:w-[2.6rem]"><col class="w-[2.3rem] sm:w-[2.6rem]"><col class="w-[2.3rem] sm:w-[2.6rem]"></colgroup>
-            <thead><tr><th>일시</th><th>교과목·주제</th><th class="!text-center">카드</th><th class="!text-center">열기</th><th class="!text-center">HTML</th><th class="!text-center">수정</th><th class="!text-center">삭제</th></tr></thead>
-            <tbody id="histBody"></tbody>
-          </table>
-          <p id="histEmpty" class="px-2 py-4 text-center text-[11px] text-mute">아직 저장한 덱이 없습니다. 덱 도구의 <b>“히스토리 저장”</b>을 누르면 여기에 쌓입니다.</p>
-        </div>
-      </div>
     </div>
   </section>
 
@@ -550,6 +538,7 @@
         </div>
       </div>
       <p id="reportMsg" class="hidden rounded-2xl px-3 py-2 text-xs" role="status"></p>
+      <div id="reportFilter" class="hidden glass rounded-2xl px-3 py-2 text-xs flex flex-wrap items-center gap-2" role="status"><span class="min-w-0 flex-1">🔎 <b id="reportFilterName"></b> 덱의 결과만 보는 중 · <span id="reportFilterCount"></span></span><button id="reportFilterClear" type="button" class="pill px-3 py-1 text-[11px]">전체 결과 보기</button></div>
       <div id="reportBody" class="hidden space-y-5">
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3" id="reportTiles"></div>
         <div class="grid gap-5 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
@@ -563,6 +552,21 @@
           </div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- 덱 히스토리 (화면 맨 아래) -->
+  <section id="histSection" class="order-4 lg:col-span-2 space-y-3 min-w-0">
+    <div class="sec-head">🗂 DECK HISTORY <small>—— 저장한 덱 다시 쓰기</small><span id="histCount" class="ml-auto font-disp text-[11px] text-mute"></span></div>
+    <div class="glass rounded-[1.6rem] px-2 sm:px-3 py-2">
+      <div class="overflow-x-auto">
+        <table class="tbl table-fixed min-w-[46rem]">
+          <colgroup><col class="w-[5rem]"><col><col class="w-[5.6rem]"><col class="w-[3.2rem]"><col class="w-[3.4rem]"><col class="w-[3.6rem]"><col class="w-[3.4rem]"><col class="w-[3.4rem]"><col class="w-[3.4rem]"></colgroup>
+          <thead><tr><th scope="col">일시</th><th scope="col">교과목</th><th scope="col">주차</th><th scope="col" class="!text-center">문항</th><th scope="col" class="!text-center">열기</th><th scope="col" class="!text-center">HTML</th><th scope="col" class="!text-center">결과</th><th scope="col" class="!text-center">수정</th><th scope="col" class="!text-center">삭제</th></tr></thead>
+          <tbody id="histBody"></tbody>
+        </table>
+      </div>
+      <p id="histEmpty" class="px-2 py-4 text-center text-[11px] text-mute">아직 저장한 덱이 없습니다. 덱 도구의 <b>“히스토리 저장”</b>을 누르면 여기에 쌓입니다.</p>
     </div>
   </section>
 </main>
@@ -663,6 +667,7 @@
 
 <script>
 // 화면·내려받는 파일에 표시되는 앱 버전. 수정할 때마다 올림: 새 기능 → 둘째 자리, 고침·디자인 → 셋째 자리
+// v1.18.0 DECK HISTORY를 화면 맨 아래 전체 너비로 옮기고 9열(일시·교과목·주차·문항·열기·HTML·결과·수정·삭제)로 통일: 주차 선택 저장, 결과 버튼으로 그 덱의 학생 결과만 STUDY REPORT에 표시
 // v1.17.0 헤더에 사용법 팝업 추가(8단계 설명 + 작은 화면 캡처 내장), 휴대폰에서는 아이콘 버튼
 // v1.16.1 전체보기(강의용): 카드 내용을 빈 공간 없이 채우도록 자동 확대(앞면 최대 1.6배·뒷면 2.4배), 요소 간격 넓힘
 // v1.16.0 카드 글자 색 구분: 핵심어 형광 강조(**), 한자·병음/영문·숫자·항목 머리말을 서로 다른 색으로 (템플릿별 색 조정)
@@ -687,7 +692,7 @@
 // v1.2.0  STEP 3 복습 필터·섞기·앞뒤 바꾸기·단축키·스와이프·약한 카드 우선·AI 추가 설명·TTS·여러 덱
 // v1.1.0  STEP 2 AI 설정(Claude·OpenAI·Gemini)·연결 확인·카드 자동 생성·키 저장·COURSE INFO
 // v1.0.0  STEP 1 기본 골격: 3D 플래시카드·암기 완료/재학습·진도율·CSV 일괄 등록·샘플 10장
-const APP_VERSION = 'v1.17.0';
+const APP_VERSION = 'v1.18.0';
 const PROVIDERS = {
   claude: { name: 'Claude', model: 'claude-sonnet-5-5', placeholder: 'sk-ant-...' },
   openai: { name: 'OpenAI', model: 'gpt-4.1', placeholder: 'sk-...' },
@@ -853,7 +858,7 @@ function applyData(d) {
         status: STATUS[c.status] ? c.status : 'new', again: Number.isInteger(c.again) ? c.again : 0, extra: c.extra && typeof c.extra === 'object' ? c.extra : null }))
     }));
   }
-  if (Array.isArray(d.history)) history = d.history.filter(h => h && Array.isArray(h.cards)).map(h => ({ ...h, cards: h.cards.filter(validCard) }));
+  if (Array.isArray(d.history)) history = d.history.filter(h => h && Array.isArray(h.cards)).map(h => ({ ...h, week: typeof h.week === 'string' ? h.week : '', cards: h.cards.filter(validCard) }));
   if (typeof d.currentId === 'string') currentId = d.currentId;
   return true;
 }
@@ -1315,7 +1320,7 @@ const HELP_STEPS = [
     '앞면을 보여 주고 학생에게 답을 물은 뒤 뒤집어 설명하면 도입 퀴즈로 쓸 수 있다.'] },
   { t: '카드 편집과 히스토리', img: ['11_editor', '15_history'], d: [
     '덱 도구의 <b>✏️ 카드 편집</b>에서 이모지·용어·설명·예문을 고치고, ▲▼로 순서를 바꾸고, ✕로 삭제한다. ✨는 그 카드만 AI로 다시 만든다.',
-    '<b>🗂 히스토리 저장</b>을 누르면 <b>DECK HISTORY</b> 표에 덱이 남는다. 표에서 <b>열기·HTML·수정·삭제</b>를 할 수 있다.',
+    '<b>🗂 히스토리 저장</b>을 누르면 화면 맨 아래 <b>DECK HISTORY</b> 표에 덱이 남는다. 표는 <b>일시·교과목·주차·문항(카드 수)·열기·HTML·결과·수정·삭제</b> 순서다. <b>주차</b>를 고르면 바로 저장되고, <b>결과</b>를 누르면 그 덱의 학생 결과만 📊 STUDY REPORT에 보인다.',
     '<b>＋ ✎ ✕</b>로 과목·주차별 덱을 만들고, 이름을 바꾸고, 지운다.'] },
   { t: '학생 배포와 학습 집계', img: ['13_student_study', '14_report'], d: [
     '<b>🎓 학습용 HTML ↓</b>로 파일을 내려받아 LMS에 올린다. 학생은 성명·학과·학번을 입력하고 학습한다. 진도율·재학습 횟수·학습 시간이 기록된다.',
@@ -1530,7 +1535,7 @@ function setCollapsed(name, value) {
 function renderSummaries() {
   $('sum-ai').textContent = `${PROVIDERS[provider].name} · ${models[provider] || PROVIDERS[provider].model} · ${HOST.sample ? 'claude.ai의 Claude 사용' : hasKey() ? '키 입력됨' : '샘플 모드'}`;
   $('sum-course').textContent = Object.keys(COURSE_FIELDS).filter(k => course[k]).map(k => k === 'prof' ? `${course[k]} 교수` : course[k]).join(' · ') || '미입력';
-  $('sum-report').textContent = results.length ? `${new Set(results.map(r => r.student.sid)).size}명 · 평균 ${avgProgress()}%` : '불러온 결과 없음';
+  $('sum-report').textContent = results.length ? `${new Set(results.map(r => r.student.sid)).size}명 · 평균 ${avgProgress(results)}%` : '불러온 결과 없음';
 }
 document.querySelectorAll('[data-collapse]').forEach(btn => {
   btn.onclick = () => { setCollapsed(btn.dataset.collapse, !collapsed[btn.dataset.collapse]); saveSettings(); };
@@ -2354,21 +2359,34 @@ function saveToHistory() {
   saveData();
   toast(`🗂 "${deck.name}"을 히스토리에 저장했습니다.`);
 }
+const WEEKS = Array.from({ length: 16 }, (_, i) => `${i + 1}주차`);
 function renderHistory() {
   $('histEmpty').classList.toggle('hidden', history.length > 0);
-  $('histCount').textContent = history.length ? `${history.length}건` : '';
+  $('histCount').textContent = history.length ? `TOTAL ${history.length}건` : '';
   const ib = (act, id, label, icon, text) => `<td class="!px-0 text-center"><button type="button" class="pill icon-btn !w-[1.85rem] !h-[1.85rem] sm:!w-auto sm:!h-auto sm:px-2 sm:py-1 text-[11px]" data-h="${act}" data-id="${esc(id)}" aria-label="${label}" title="${label}"><span class="sm:hidden" aria-hidden="true">${icon}</span><span class="hidden sm:inline">${text}</span></button></td>`;
   $('histBody').innerHTML = history.map(h => {
     const d = new Date(h.ts);
     const name = `${h.subject ? `${h.subject} · ` : ''}${h.topic}`;
+    const wk = WEEKS.includes(h.week) ? h.week : '';
+    const nRes = results.filter(r => r.deck?.id === h.id).length;
     return `<tr>
       <td class="font-disp text-[11px] leading-tight"><span class="block font-semibold">${pad(d.getMonth() + 1)}.${pad(d.getDate())}</span><span class="text-mute">${fmtTime(h.ts)}</span></td>
-      <td class="min-w-0"><span class="block font-semibold leading-snug line-clamp-2">${esc(h.topic)}</span>${h.subject ? `<span class="block text-[10.5px] text-mute truncate">${esc(h.subject)}</span>` : ''}</td>
+      <td class="min-w-0"><span class="block font-semibold leading-snug line-clamp-2">${esc(h.subject || h.topic)}</span>${h.subject ? `<span class="block text-[10.5px] text-mute truncate">${esc(h.topic)}</span>` : ''}</td>
+      <td><select class="field !py-1 !px-2 !rounded-full !text-[11px] w-full" data-week="${esc(h.id)}" aria-label="${esc(name)} 주차" title="주차 선택 (바로 저장)"><option value="">—</option>${WEEKS.map(w => `<option${w === wk ? ' selected' : ''}>${w}</option>`).join('')}</select></td>
       <td class="text-center font-disp font-semibold">${h.cards.length}</td>
-      ${ib('open', h.id, `${name} 열기`, '↗', '열기')}${ib('html', h.id, `${name} 학습용 HTML 내려받기`, '↓', 'HTML')}${ib('edit', h.id, `${name} 카드 수정`, '✎', '수정')}${ib('del', h.id, `${name} 삭제`, '✕', '삭제')}
+      ${ib('open', h.id, `${name} 열기`, '↗', '열기')}${ib('html', h.id, `${name} 학습용 HTML 내려받기`, '↓', 'HTML')}${ib('result', h.id, `${name} 학생 결과 보기${nRes ? ` (${nRes}건)` : ''}`, '📊', `결과${nRes ? ` <b class="font-disp">${nRes}</b>` : ''}`)}${ib('edit', h.id, `${name} 카드 수정`, '✎', '수정')}${ib('del', h.id, `${name} 삭제`, '✕', '삭제')}
     </tr>`;
   }).join('');
 }
+$('histBody').addEventListener('change', e => {
+  const sel = e.target.closest('[data-week]');
+  if (!sel) return;
+  const h = history.find(x => x.id === sel.dataset.week);
+  if (!h) return;
+  h.week = WEEKS.includes(sel.value) ? sel.value : '';
+  saveData();
+  toast(`🗓 "${h.topic}" — ${h.week || '주차 없음'}으로 저장했습니다.`);
+});
 function openHistory(h) {
   let d = decks.find(x => x.historyId === h.id);
   if (!d) {
@@ -2383,8 +2401,9 @@ $('histBody').addEventListener('click', async e => {
   if (!b) return;
   const h = history.find(x => x.id === b.dataset.id);
   if (!h) return;
-  if (b.dataset.h === 'open') { openHistory(h); toast(`"${h.topic}" 덱을 열었습니다.`); if (window.innerWidth < 1024) $('studyArea').scrollIntoView(); }
+  if (b.dataset.h === 'open') { openHistory(h); toast(`"${h.topic}" 덱을 열었습니다.`); $('studyArea').scrollIntoView(); }
   else if (b.dataset.h === 'html') downloadStudyHtml({ id: h.id, title: h.topic, subject: h.subject, tpl: tplOf(h), cards: h.cards });
+  else if (b.dataset.h === 'result') showDeckResults(h);
   else if (b.dataset.h === 'edit') { openHistory(h); openEditor(); }
   else if (b.dataset.h === 'del') {
     if (!(await confirmBox(`히스토리 "${h.topic}"(${h.cards.length}장)을 삭제할까요? 열어 둔 덱은 그대로 남습니다.`))) return;
@@ -2836,8 +2855,17 @@ async function downloadStudyHtml(src) {
 }
 
 // ---------- 학습 집계: 학생 결과 파일 여러 개 ----------
-let results = [];
-const avgProgress = () => results.length ? Math.round(results.reduce((a, r) => a + r.progress, 0) / results.length) : 0;
+let results = [], reportDeck = null; // reportDeck: 히스토리 「결과」로 고른 덱 { id, title } — 그 덱 결과만 표시
+const shownResults = () => reportDeck ? results.filter(r => r.deck?.id === reportDeck.id) : results;
+const avgProgress = (rs = shownResults()) => rs.length ? Math.round(rs.reduce((a, r) => a + r.progress, 0) / rs.length) : 0;
+function showDeckResults(h) {
+  reportDeck = { id: h.id, title: h.topic };
+  if (collapsed.report) { setCollapsed('report', false); saveSettings(); }
+  renderReport();
+  $('report').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  if (!shownResults().length) toast(`"${h.topic}" 덱의 결과 파일이 아직 없습니다. 학생 결과 파일(.json)을 불러오세요.`);
+}
+$('reportFilterClear').onclick = () => { reportDeck = null; renderReport(); };
 async function importResults(files) {
   let added = 0, bad = [];
   for (const f of files) {
@@ -2856,9 +2884,9 @@ async function importResults(files) {
   m.textContent = `✔ 결과 파일 ${added}개를 읽었습니다.${bad.length ? ` ✘ 읽지 못한 파일 ${bad.length}개: ${bad.slice(0, 5).join(', ')}${bad.length > 5 ? ' …' : ''}` : ''}`;
   renderReport();
 }
-function cardStats() {
+function cardStats(rs = shownResults()) {
   const map = new Map();
-  results.forEach(r => r.cards.forEach(c => {
+  rs.forEach(r => r.cards.forEach(c => {
     const s = map.get(c.term) || { term: c.term, n: 0, againStu: 0, againSum: 0 };
     s.n++; if (c.again > 0) s.againStu++; s.againSum += c.again || 0;
     map.set(c.term, s);
@@ -2866,20 +2894,25 @@ function cardStats() {
   return [...map.values()].map(s => ({ ...s, rate: s.n ? s.againStu / s.n : 0, avg: s.n ? s.againSum / s.n : 0 })).sort((a, b) => b.rate - a.rate || b.avg - a.avg);
 }
 function renderReport() {
-  const has = results.length > 0;
+  const rs = shownResults();
+  const has = rs.length > 0;
+  $('reportFilter').classList.toggle('hidden', !reportDeck);
+  if (reportDeck) { $('reportFilterName').textContent = `"${reportDeck.title}"`; $('reportFilterCount').textContent = `결과 ${rs.length}건 / 전체 ${results.length}건`; }
   $('reportBody').classList.toggle('hidden', !has);
-  $('reportCsv').disabled = $('reportClear').disabled = !has;
+  $('reportCsv').disabled = !has;
+  $('reportClear').disabled = !results.length;
   renderSummaries();
+  renderHistory();
   if (!has) return;
-  const people = new Set(results.map(r => r.student.sid)).size;
-  const deckNames = [...new Set(results.map(r => r.deck?.title).filter(Boolean))];
-  const avgSec = results.reduce((a, r) => a + (r.studySec || 0), 0) / results.length;
+  const people = new Set(rs.map(r => r.student.sid)).size;
+  const deckNames = [...new Set(rs.map(r => r.deck?.title).filter(Boolean))];
+  const avgSec = rs.reduce((a, r) => a + (r.studySec || 0), 0) / rs.length;
   const tile = (label, value, sub, small) => `<div class="glass rounded-[1.6rem] px-4 py-3 min-w-0"><p class="lbl !tracking-[.08em]">${label}</p><p class="font-disp ${small ? 'text-lg leading-[2.25rem]' : 'text-3xl'} font-semibold mt-1 truncate">${value}</p><p class="text-[11px] text-mute truncate">${sub}</p></div>`;
-  $('reportTiles').innerHTML = tile('참여 인원', `${people}<span class="text-base text-mute">명</span>`, `결과 파일 ${results.length}개`)
+  $('reportTiles').innerHTML = tile('참여 인원', `${people}<span class="text-base text-mute">명</span>`, `결과 파일 ${rs.length}개`)
     + tile('평균 진도율', `${avgProgress()}<span class="text-base text-mute">%</span>`, '암기 완료 ÷ 전체 카드')
     + tile('평균 학습 시간', fmtDur(avgSec).replace(/ \d+초$/, ''), '화면을 보고 있던 시간')
-    + tile('덱', deckNames.length > 1 ? `${deckNames.length}개` : esc(deckNames[0] || '—'), deckNames.length > 1 ? '여러 덱이 섞여 있음' : `${results[0].total}장`, deckNames.length <= 1);
-  $('stuBody').innerHTML = [...results].sort((a, b) => b.progress - a.progress).map(r => `<tr>
+    + tile('덱', deckNames.length > 1 ? `${deckNames.length}개` : esc(deckNames[0] || '—'), deckNames.length > 1 ? '여러 덱이 섞여 있음' : `${rs[0].total}장`, deckNames.length <= 1);
+  $('stuBody').innerHTML = [...rs].sort((a, b) => b.progress - a.progress).map(r => `<tr>
     <td class="font-semibold whitespace-nowrap">${esc(r.student.name)}</td><td class="hidden sm:table-cell text-mute">${esc(r.student.dept || '—')}</td><td class="font-disp whitespace-nowrap">${esc(r.student.sid)}</td>
     <td><div class="flex items-center gap-2 sm:min-w-[6.5rem]"><div class="bar flex-1 !h-2 hidden sm:flex"><i class="k" style="width:${r.progress}%"></i></div><b class="font-disp w-9 text-right">${r.progress}%</b></div></td>
     <td class="text-center font-disp whitespace-nowrap"><span style="color:#2f7a46">${r.known}</span> / <span style="color:#a8392f">${r.again}</span> / <span class="text-mute">${r.fresh}</span></td>
@@ -2891,8 +2924,9 @@ function renderReport() {
 }
 $('resultFiles').onchange = e => { if (e.target.files.length) importResults([...e.target.files]); e.target.value = ''; };
 $('resultDrop').addEventListener('drop', e => { const f = [...e.dataTransfer.files].filter(x => /\.json$/i.test(x.name)); if (f.length) importResults(f); });
-$('reportClear').onclick = () => { results = []; $('reportMsg').classList.add('hidden'); renderReport(); };
+$('reportClear').onclick = () => { results = []; reportDeck = null; $('reportMsg').classList.add('hidden'); renderReport(); };
 $('reportCsv').onclick = () => {
+  const results = shownResults();
   const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const rows = [['[학생별]'], ['덱', '성명', '학과', '학번', '진도율(%)', '암기 완료', '재학습', '미학습', '재학습 누적 횟수', '학습 시간(초)', '학습 시간', '제출 시각'],
     ...results.map(r => [r.deck?.title, r.student.name, r.student.dept, r.student.sid, r.progress, r.known, r.again, r.fresh, r.againTotal ?? '', r.studySec, fmtDur(r.studySec), r.savedAt ? fmtDate(r.savedAt) : '']),

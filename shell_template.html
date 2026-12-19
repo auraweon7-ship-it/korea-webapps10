@@ -377,6 +377,30 @@
   @media (prefers-reduced-motion: reduce){
     .slider *{animation-duration:.01ms!important;animation-iteration-count:1!important}
   }
+  /* ---------- 설정 (AI 제공자·키·모델: 모든 웹앱 일괄 적용) ---------- */
+  .btn-set{height:38px;padding:0 14px;font-size:13px;font-weight:600;flex:none}
+  dialog.set{border:0;padding:0;border-radius:24px;width:min(560px, calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--face);color:var(--ink);box-shadow:0 30px 60px -20px rgba(0,0,0,.45), var(--raise)}
+  dialog.set::backdrop{background:rgba(30,30,34,.35);backdrop-filter:blur(2px)}
+  .set-in{padding:22px 24px 20px;display:flex;flex-direction:column;gap:16px}
+  .set-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .set-seg button{padding:10px 0;font-size:14px;font-weight:600}
+  .set-seg button[aria-pressed="true"]{color:#fff;background:var(--gray-grad);text-shadow:0 1px 0 rgba(0,0,0,.15)}
+  .set label.lb{display:block;font-size:12px;font-weight:700;margin-bottom:6px}
+  .set label.lb small{color:var(--mute);font-weight:500}
+  .set .row{display:flex;gap:8px;align-items:center}
+  .set input.fld{flex:1;min-width:0;border:0;border-radius:9999px;padding:11px 16px;font:inherit;font-size:13px;color:var(--ink);background:var(--sunk);box-shadow:var(--press);outline:none}
+  .set input.fld:focus-visible{box-shadow:var(--press), var(--focus)}
+  .set .sm{padding:9px 14px;font-size:12px;font-weight:600;flex:none}
+  .set .note{font-size:11px;color:var(--mute);line-height:1.55}
+  .set .sw{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;cursor:pointer}
+  .set .sw input{width:42px;height:24px;appearance:none;border-radius:9999px;background:var(--sunk);box-shadow:var(--press);position:relative;cursor:pointer;flex:none}
+  .set .sw input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--face);box-shadow:var(--raise-sm);transition:left .15s}
+  .set .sw input:checked{background:var(--gray-grad)}
+  .set .sw input:checked::after{left:21px}
+  .set .keys{display:flex;gap:6px;flex-wrap:wrap}
+  .set .keys span{font-size:11px;padding:3px 9px;border-radius:9999px;background:var(--sunk);box-shadow:var(--press);color:var(--mute)}
+  .set .keys span.on{color:rgb(var(--ok));font-weight:700}
+  .set .foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -399,6 +423,7 @@
     <header class="top">
       <button class="pill icon-btn" id="btnMenu" aria-label="메뉴 열기">☰</button>
       <div class="crumb" id="crumb">홈</div>
+      <button class="pill btn-set" id="btnSet" title="AI 제공자·API 키·모델 (모든 웹앱에 적용)" aria-haspopup="dialog">⚙ 설정</button>
       <button class="pill icon-btn" id="btnReload" title="현재 웹앱 새로고침" aria-label="새로고침">↻</button>
       <button class="pill icon-btn" id="btnPop" title="새 창에서 열기" aria-label="새 창에서 열기">↗</button>
       <button class="pill icon-btn" id="btnFull" title="전체 화면" aria-label="전체 화면">⛶</button>
@@ -498,6 +523,35 @@
 
 <!-- 각 웹앱 원본 HTML (base64, UTF-8) -->
 /*__APPS__*/
+
+<dialog class="set" id="setDlg" aria-labelledby="setTitle">
+  <form method="dialog" class="set-in" id="setForm">
+    <div class="sec-head" id="setTitle">🔑 AI SETTING <small>—— 제공자 · 키 · 모델 · 모든 웹앱에 적용</small><button type="button" class="pill icon-btn right" id="setClose" aria-label="닫기" style="width:32px;height:32px">✕</button></div>
+    <div class="set-seg" role="group" aria-label="AI 제공자">
+      <button type="button" class="pill" data-prov="claude">Claude</button>
+      <button type="button" class="pill" data-prov="openai">OpenAI</button>
+      <button type="button" class="pill" data-prov="gemini">Gemini</button>
+    </div>
+    <div>
+      <label class="lb" for="setKey"><span id="setKeyName">Claude</span> API 키 <small>(선택)</small></label>
+      <div class="row">
+        <input class="fld" id="setKey" type="password" autocomplete="off" spellcheck="false" placeholder="비워 두면 각 웹앱의 샘플 모드로 작동">
+        <button type="button" class="pill sm" id="setEye">보기</button>
+      </div>
+    </div>
+    <div>
+      <label class="lb" for="setModel">모델 <small>(비워 두면 각 웹앱의 기본 모델)</small></label>
+      <input class="fld" id="setModel" type="text" spellcheck="false" style="width:100%">
+    </div>
+    <div class="keys" id="setKeys" aria-label="입력된 키"></div>
+    <label class="sw"><input type="checkbox" id="setRemember"> 이 브라우저에 키 저장 (새로고침 후에도 유지)</label>
+    <p class="note">여기서 정한 제공자·키·모델이 10개 웹앱 모두에 적용되고, 각 웹앱의 AI SETTING 칸은 숨겨집니다. 키는 이 기기의 브라우저에만 저장되고 선택한 제공자 API로만 전송됩니다. 공용 PC에서는 저장을 끄세요. 연결 확인은 각 웹앱에서 AI 기능을 실행해 보면 됩니다.</p>
+    <div class="foot">
+      <button type="button" class="pill sm" id="setForget">저장된 키 삭제</button>
+      <button type="submit" class="pill pill-dark sm" id="setDone" style="padding:10px 22px">적용</button>
+    </div>
+  </form>
+</dialog>
 
 <script>
 const APPS = [
@@ -686,6 +740,143 @@ function hasRealApps(){
 }
 async function appSrc(id){ return (await hasRealApps()) ? `apps/${id}.html` : appUrl(id); }
 
+/* ---------- 대학·학과·교수명 공유: 한 번 입력하면 저장되어 모든 웹앱에 자동 입력 ----------
+   각 웹앱의 COURSE INFO 입력칸(data-course="univ|dept|prof")을 통합 화면이 이어 줌. 과목명은 앱마다 따로. */
+const COURSE_KEY = 'edu10-course', COURSE_FIELDS = ['univ', 'dept', 'prof'];
+const loadCourse = () => { try { return JSON.parse(localStorage.getItem(COURSE_KEY) || '{}') || {}; } catch { return {}; } };
+function fillCourse(doc, data){
+  for (const k of COURSE_FIELDS){
+    if (!data[k]) continue;
+    doc.querySelectorAll(`input[data-course="${k}"]`).forEach(inp => {
+      if (inp.value === data[k] || doc.activeElement === inp) return;
+      inp.value = data[k];
+      inp.dispatchEvent(new Event('input', {bubbles:true}));   // 앱이 자기 저장소에도 저장
+      inp.dispatchEvent(new Event('change', {bubbles:true}));
+    });
+  }
+}
+function bridgeCourse(f){
+  let doc; try { doc = f.contentDocument; } catch { return; }
+  if (!doc || doc.__edu10Course) return;
+  doc.__edu10Course = true;
+  const data = loadCourse();
+  // 공유값이 비어 있고 이 앱에 이미 적어 둔 값이 있으면 그 값을 공유값으로 삼음
+  let seeded = false;
+  for (const k of COURSE_FIELDS){
+    const v = doc.querySelector(`input[data-course="${k}"]`)?.value.trim();
+    if (!data[k] && v){ data[k] = v; seeded = true; }
+  }
+  if (seeded) try { localStorage.setItem(COURSE_KEY, JSON.stringify(data)); } catch {}
+  fillCourse(doc, data);
+  doc.addEventListener('input', e => {
+    const k = e.target?.dataset?.course;
+    if (!e.isTrusted || !COURSE_FIELDS.includes(k)) return;
+    const d = loadCourse(); d[k] = e.target.value.trim();
+    try { localStorage.setItem(COURSE_KEY, JSON.stringify(d)); } catch {}
+    for (const other of Object.values(frames)) if (other !== f) { try { other.contentDocument && fillCourse(other.contentDocument, d); } catch {} }
+  });
+}
+
+
+/* ---------- 설정: AI 제공자·키·모델을 통합 화면에서 한 번에 정하고 모든 웹앱에 적용 ----------
+   각 웹앱의 AI SETTING 칸([data-collapse="ai"] 블록, 02는 AI 설정 탭)은 통합 화면 안에서 숨기고,
+   그 입력칸에 값을 채워 각 앱이 원래 코드대로 키·모델을 쓰게 함. */
+const AI_KEY = 'edu10-ai', PROVS = {claude:'Claude', openai:'OpenAI', gemini:'Gemini'};
+function loadAI(){
+  const base = {provider:'claude', keys:{}, models:{}, remember:true};
+  try {
+    const d = JSON.parse(localStorage.getItem(AI_KEY) || sessionStorage.getItem(AI_KEY) || 'null');
+    return Object.assign(base, d || {fresh:true});   // fresh: 아직 통합 설정을 저장한 적 없음
+  } catch { return Object.assign(base, {fresh:true}); }
+}
+let AI = loadAI();
+function saveAISettings(){
+  delete AI.fresh;
+  const json = JSON.stringify(AI);
+  try {
+    if (AI.remember){ localStorage.setItem(AI_KEY, json); sessionStorage.removeItem(AI_KEY); }
+    else { sessionStorage.setItem(AI_KEY, json); localStorage.removeItem(AI_KEY); }
+  } catch {}
+}
+const fire = (el, type) => el.dispatchEvent(new Event(type, {bubbles:true}));
+function setVal(el, v){ if (!el || el.value === v) return; el.value = v; fire(el, 'input'); fire(el, 'change'); }
+
+// 통합 설정이 아직 없으면, 처음 연 웹앱에 이미 적어 둔 제공자·키·모델을 가져와 통합 설정으로 삼음 (기존 키 보존)
+function harvestAI(doc){
+  let got = false;
+  const r = doc.querySelector('input[name="provider"]:checked');
+  const key = doc.getElementById('apiKey')?.value.trim();
+  if (r && key){ AI.provider = r.value; AI.keys[r.value] = key; const m = doc.getElementById('model')?.value.trim(); if (m) AI.models[r.value] = m; got = true; }
+  for (const p of Object.keys(PROVS)){
+    const k = doc.querySelector(`input[data-key="${p}"]`)?.value.trim();
+    if (k){ AI.keys[p] = k; got = true; const m = doc.querySelector(`input[data-model="${p}"]`)?.value.trim(); if (m) AI.models[p] = m; }
+  }
+  if (got){ delete AI.fresh; saveAISettings(); }
+  return got;
+}
+function applyAI(doc){
+  if (!doc) return;
+  if (AI.fresh) harvestAI(doc);
+  // 일반형 (01, 03~10): 제공자 라디오 + #apiKey + #model + #rememberKey
+  const radios = doc.querySelectorAll('input[name="provider"]');
+  if (radios.length && doc.getElementById('apiKey')){
+    const pick = p => { const r = doc.querySelector(`input[name="provider"][value="${p}"]`); if (r && !r.checked){ r.checked = true; fire(r, 'change'); } return !!r; };
+    const rem = doc.getElementById('rememberKey');
+    if (rem && rem.checked !== !!AI.remember){ rem.checked = !!AI.remember; fire(rem, 'change'); }
+    const order = Object.keys(PROVS).filter(p => p !== AI.provider).concat(AI.provider); // 선택한 제공자를 마지막에
+    for (const p of order){
+      if (p !== AI.provider && !AI.keys[p] && !AI.models[p]) continue;
+      if (!pick(p)) continue;
+      setVal(doc.getElementById('apiKey'), AI.keys[p] || '');
+      if (AI.models[p]) setVal(doc.getElementById('model'), AI.models[p]);
+    }
+    const blk = doc.querySelector('[data-collapse="ai"]')?.parentElement;
+    if (blk) blk.hidden = true, blk.style.display = 'none';
+    return;
+  }
+  // 02 실시간 투표·퀴즈: 제공자 카드 ([data-key] / [data-model] / ai-use 버튼) + AI 설정 탭
+  if (doc.querySelector('[data-key]')){
+    for (const p of Object.keys(PROVS)){
+      setVal(doc.querySelector(`input[data-key="${p}"]`), AI.keys[p] || '');
+      if (AI.models[p]) setVal(doc.querySelector(`input[data-model="${p}"]`), AI.models[p]);
+    }
+    const use = doc.querySelector(`[data-act="ai-use"][data-p="${AI.provider}"]`);
+    if (use && use.getAttribute('aria-pressed') !== 'true') use.click();
+    const sw = doc.getElementById('keySaveSwitch');
+    if (sw && (sw.getAttribute('aria-checked') === 'true') !== !!AI.remember) sw.click();
+    const tab = doc.querySelector('[data-tab="ai"]');
+    if (tab){ tab.hidden = true; tab.style.display = 'none'; }
+  }
+}
+function applyAIAll(){ for (const f of Object.values(frames)) { try { applyAI(f.contentDocument); } catch {} } }
+
+const setDlg = $('#setDlg');
+let setProv = AI.provider;
+function renderSet(){
+  setDlg.querySelectorAll('[data-prov]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.prov === setProv)));
+  $('#setKeyName').textContent = PROVS[setProv];
+  $('#setKey').value = AI.keys[setProv] || '';
+  $('#setModel').value = AI.models[setProv] || '';
+  $('#setRemember').checked = !!AI.remember;
+  renderKeys();
+}
+function renderKeys(){
+  $('#setKeys').innerHTML = Object.entries(PROVS).map(([p, n]) => `<span class="${AI.keys[p] ? 'on' : ''}">${n} ${AI.keys[p] ? '● 키 있음' : '○ 키 없음'}</span>`).join('');
+}
+setDlg.querySelectorAll('[data-prov]').forEach(b => b.onclick = () => { setProv = b.dataset.prov; renderSet(); });
+$('#setKey').oninput = e => { AI.keys[setProv] = e.target.value.trim(); renderKeys(); };
+$('#setModel').oninput = e => { AI.models[setProv] = e.target.value.trim(); };
+$('#setRemember').onchange = e => { AI.remember = e.target.checked; };
+$('#setEye').onclick = () => { const k = $('#setKey'); k.type = k.type === 'password' ? 'text' : 'password'; $('#setEye').textContent = k.type === 'password' ? '보기' : '숨기기'; };
+$('#setForget').onclick = () => {
+  if (!confirm('저장된 API 키를 모두 지울까요? (모든 웹앱에서 지워집니다)')) return;
+  AI.keys = {}; saveAISettings(); renderSet(); applyAIAll();
+};
+$('#btnSet').onclick = () => { AI = loadAI(); setProv = AI.provider; renderSet(); setDlg.showModal(); };
+$('#setClose').onclick = () => setDlg.close();
+setDlg.addEventListener('click', e => { if (e.target === setDlg) setDlg.close(); });
+$('#setForm').addEventListener('submit', () => { AI.provider = setProv; saveAISettings(); applyAIAll(); });
+
 function go(id, push = true){
   document.body.classList.remove('drawer');
   if (current && frames[current]) frames[current].classList.remove('on');
@@ -708,7 +899,7 @@ function go(id, push = true){
     f.title = a.name;
     f.allow = 'camera; microphone; fullscreen; clipboard-read; clipboard-write; autoplay; display-capture; encrypted-media; picture-in-picture';
     f.allowFullscreen = true;
-    f.onload = () => { if (current === id) loading.classList.remove('on'); document.querySelector(`.item[data-id="${id}"]`).classList.add('loaded'); };
+    f.onload = () => { if (current === id) loading.classList.remove('on'); document.querySelector(`.item[data-id="${id}"]`).classList.add('loaded'); bridgeCourse(f); try { applyAI(f.contentDocument); } catch {} };
     appSrc(id).then(u => { f.src = u; });
     stage.appendChild(f);
     frames[id] = f;

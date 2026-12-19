@@ -133,6 +133,10 @@
   .tbl td { padding: .5rem; border-top: 1px solid rgba(0,0,0,.06); vertical-align: middle; }
   .tbl .c { text-align: center; }
   .ibtn { width: 1.9rem; height: 1.9rem; border-radius: 9999px; display: inline-grid; place-items: center; font-size: 12px; }
+  /* MAP HISTORY: 맨 아래 전체 너비 9열 표 (일시·교과목·주차·문항·열기·HTML·결과·수정·삭제) */
+  .hist-tbl col.c-date { width: 6.5rem; } .hist-tbl col.c-week { width: 6.8rem; } .hist-tbl col.c-num { width: 3.6rem; } .hist-tbl col.c-btn { width: 3.3rem; }
+  .ibtn:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; }
+  @media (min-width: 640px) { #histCourse { flex: none; min-width: 14rem; } }
   dialog.modal { border: 0; padding: 0; color: var(--ink); background: var(--face); border-radius: 1.75rem; width: min(46rem, calc(100vw - 1.5rem)); max-height: min(88vh, 60rem);
     box-shadow: 0 30px 60px -20px rgba(0,0,0,.45), var(--raise); }
   dialog.modal.wide { width: min(64rem, calc(100vw - 1.5rem)); }
@@ -459,46 +463,6 @@
       <p class="text-[11px] text-mute leading-relaxed">캔버스를 누른 뒤 들여쓰기 목록을 <kbd class="k">Ctrl</kbd>+<kbd class="k">V</kbd>로 붙여넣어도 지도로 바뀝니다. 노드를 선택해 두면 그 아래 가지로 붙습니다.</p>
     </div>
 
-    <!-- 지도 히스토리 -->
-    <div class="space-y-3">
-      <div class="sec-head justify-between">
-        <span>🗂 MAP HISTORY <small>—— 보관한 지도 · 주차별 묶음</small></span>
-        <span class="font-disp text-xs">TOTAL <b id="historyCount">0</b></span>
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <label for="histCourse" class="sr-only">과목 거르기</label>
-        <select id="histCourse" class="field !py-1.5 !pl-3 !text-xs !rounded-full !w-auto flex-1 min-w-[8rem]"></select>
-        <div class="seg" role="group" aria-label="정렬">
-          <button type="button" data-hsort="recent" aria-pressed="true">최근순</button>
-          <button type="button" data-hsort="week" aria-pressed="false">주차별</button>
-        </div>
-      </div>
-      <div class="glass rounded-2xl overflow-hidden">
-        <table class="w-full text-xs table-fixed">
-          <colgroup><col class="w-[4.6rem]"><col><col class="w-[2.4rem]"><col class="w-[2.3rem]"><col class="w-[2.5rem]"><col class="w-[2.3rem]"><col class="w-[2.3rem]"></colgroup>
-          <thead class="bg-[#e4e4e3] text-mute">
-            <tr>
-              <th scope="col" class="text-left font-semibold px-2.5 py-2.5">일시</th>
-              <th scope="col" class="text-left font-semibold px-1.5 py-2.5">교과목 · 주제</th>
-              <th scope="col" class="font-semibold px-0.5 py-2.5">노드</th>
-              <th scope="col" class="font-semibold px-0.5 py-2.5">열기</th>
-              <th scope="col" class="font-semibold px-0.5 py-2.5">HTML</th>
-              <th scope="col" class="font-semibold px-0.5 py-2.5">수정</th>
-              <th scope="col" class="font-semibold px-0.5 py-2.5">삭제</th>
-            </tr>
-          </thead>
-          <tbody id="historyBody"></tbody>
-        </table>
-      </div>
-      <div class="grid grid-cols-3 gap-2">
-        <button id="bundleBtn" type="button" class="pill px-2 py-2 text-[11px]" title="고른 과목의 지도를 주차 순서로 묶은 HTML 한 파일">학기 묶음 HTML ↓</button>
-        <button id="backupBtn" type="button" class="pill px-2 py-2 text-[11px]" title="히스토리 전체를 파일(.json)로 백업">전체 백업 ↓</button>
-        <label class="pill px-2 py-2 text-[11px] cursor-pointer" title="백업 파일에서 히스토리 되살리기 (같은 기록은 최신으로)">백업 복원 ↑
-          <input id="restoreFile" type="file" accept=".json,application/json" class="sr-only"></label>
-      </div>
-      <p id="historyNote" class="text-[11px] text-mute"></p>
-    </div>
-
     <!-- 수업 활동 -->
     <div class="space-y-3">
       <div class="sec-head">🎒 CLASS ACTIVITY <small>—— 학생용 HTML 배포</small></div>
@@ -510,7 +474,7 @@
     </div>
 
     <!-- 집계 -->
-    <div class="space-y-3">
+    <div id="gbSection" class="space-y-3">
       <div class="sec-head justify-between">
         <span>📊 GRADEBOOK <small>—— 학생 제출 파일 집계</small></span>
         <span class="font-disp text-xs">FILES <b id="gbCount">0</b></span>
@@ -525,6 +489,48 @@
     </div>
   </section>
 </main>
+
+<!-- ===== 맨 아래(전체 너비): MAP HISTORY ===== -->
+<section id="historySec" class="max-w-[1600px] mx-auto px-4 sm:px-6 pb-6 space-y-3" aria-label="MAP HISTORY">
+  <div class="sec-head justify-between">
+    <span>🗂 MAP HISTORY <small>—— 보관한 지도 · 주차별 묶음</small></span>
+    <span class="font-disp text-xs">TOTAL <b id="historyCount">0</b></span>
+  </div>
+  <div class="flex flex-wrap items-center gap-2">
+    <label for="histCourse" class="sr-only">과목 거르기</label>
+    <select id="histCourse" class="field !py-1.5 !pl-3 !text-xs !rounded-full !w-auto flex-1 min-w-[8rem]"></select>
+    <div class="seg" role="group" aria-label="정렬">
+      <button type="button" data-hsort="recent" aria-pressed="true">최근순</button>
+      <button type="button" data-hsort="week" aria-pressed="false">주차별</button>
+    </div>
+    <div class="flex flex-wrap gap-2 sm:ml-auto">
+      <button id="bundleBtn" type="button" class="pill px-3 py-2 text-[11px]" title="고른 과목의 지도를 주차 순서로 묶은 HTML 한 파일">학기 묶음 HTML ↓</button>
+      <button id="backupBtn" type="button" class="pill px-3 py-2 text-[11px]" title="히스토리 전체를 파일(.json)로 백업">전체 백업 ↓</button>
+      <label class="pill px-3 py-2 text-[11px] cursor-pointer" title="백업 파일에서 히스토리 되살리기 (같은 기록은 최신으로)">백업 복원 ↑
+        <input id="restoreFile" type="file" accept=".json,application/json" class="sr-only"></label>
+    </div>
+  </div>
+  <div class="glass rounded-2xl overflow-x-auto">
+    <table class="hist-tbl w-full min-w-[46rem] text-xs">
+      <colgroup><col class="c-date"><col><col class="c-week"><col class="c-num"><col class="c-btn"><col class="c-btn"><col class="c-btn"><col class="c-btn"><col class="c-btn"></colgroup>
+      <thead class="bg-[#e4e4e3] text-mute">
+        <tr>
+          <th scope="col" class="text-left font-semibold px-3 py-2.5">일시</th>
+          <th scope="col" class="text-left font-semibold px-2 py-2.5">교과목</th>
+          <th scope="col" class="text-left font-semibold px-2 py-2.5">주차</th>
+          <th scope="col" class="font-semibold px-1 py-2.5" title="노드 수">문항</th>
+          <th scope="col" class="font-semibold px-1 py-2.5">열기</th>
+          <th scope="col" class="font-semibold px-1 py-2.5">HTML</th>
+          <th scope="col" class="font-semibold px-1 py-2.5" title="📊 GRADEBOOK 학생 제출 집계">결과</th>
+          <th scope="col" class="font-semibold px-1 py-2.5">수정</th>
+          <th scope="col" class="font-semibold px-1 py-2.5">삭제</th>
+        </tr>
+      </thead>
+      <tbody id="historyBody"></tbody>
+    </table>
+  </div>
+  <p id="historyNote" class="text-[11px] text-mute"></p>
+</section>
 
 <footer class="mt-6 glass !border-x-0 !border-b-0 !rounded-none">
   <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-[#5e5e64]">
@@ -2125,6 +2131,7 @@ const HWPX_TPL = {"header": "<?xml version='1.0' encoding='UTF-8'?><hh:head xmln
 </script>
 <script>
 // 화면·저장 파일에 표시되는 앱 버전. 수정할 때마다 올림: 새 기능 → 둘째 자리, 고침·디자인 → 셋째 자리
+// v1.17.0 MAP HISTORY를 화면 맨 아래 전체 너비로 옮기고 9열 통일(일시·교과목·주차·문항·열기·HTML·결과·수정·삭제), 표에서 주차 바로 바꾸기, 결과 → GRADEBOOK 집계
 // v1.16.0 헤더 날짜 왼쪽에 📖 사용법 팝업(8단계 설명 + 작은 화면 캡처 내장, ←/→ 키 이동)
 // v1.15.0 공유 링크 = 맵 영역만 보이는 보기 전용 화면(#view=): 보기·선 모양 바꾸기, 메모 보기, 편집기로 가져오기 · 예전 #map= 링크도 열림
 // v1.14.1 마우스 올림 팝업의 영상·지도를 직접 조작: 팝업으로 옮겨도 닫히지 않음, 재생·소리 켜기·전체 화면, 크게 보기 링크
@@ -2144,7 +2151,7 @@ const HWPX_TPL = {"header": "<?xml version='1.0' encoding='UTF-8'?><hh:head xmln
 // v1.2.0  STEP 3 편집: 자유/마인드맵/위계형 자동 정렬, 단축키, 영역 선택, 모양·크기·아이콘·접기, 개요 ↔ 지도, 자료에서 지도, AI 점검, 검색, 미니맵
 // v1.1.0  STEP 2 AI: Claude·OpenAI·Gemini, 연결 확인·모델 제안, AI 초안·가지 뻗기, 키 저장 끄기·삭제, COURSE INFO, 설정 내보내기/불러오기
 // v1.0.0  STEP 1 기본 골격: 무한 캔버스, 노드·연결·관계 이름, 8색, 메모 패널, 샘플 지도, 자동 저장, PNG 저장
-const APP_VERSION = 'v1.16.0';
+const APP_VERSION = 'v1.17.0';
 const APP_TITLE = '09 인터랙티브 개념 지도·마인드맵 제작기';
 
 const $ = id => document.getElementById(id);
@@ -2290,7 +2297,7 @@ const HELP_STEPS = [
     '<b>파일 저장 ↓</b>으로 지도를 .json 파일로 보관하고, <b>이미지 저장 ↓</b>으로 PNG·SVG·PDF를 내려받는다.',
     '<b>HTML ↓</b>은 맵 유형·선 모양을 골라 지도만 담은 HTML을 만들고, <b>HWPX ↓</b>는 한글 문서로 저장한다.',
     '<b>공유 ↗</b>에서 공유 링크 복사를 누르면 받은 사람은 맵 영역만 보이는 화면을 연다(웹 주소로 연 앱에서만 가능).',
-    '주차를 정해 <b>히스토리 저장 ★</b>을 누르면 MAP HISTORY에 쌓이고, <b>학기 묶음 HTML ↓</b>·<b>전체 백업 ↓</b>으로 내려받는다.'] },
+    '주차를 정해 <b>히스토리 저장 ★</b>을 누르면 화면 맨 아래 MAP HISTORY 표(일시·교과목·주차·문항·열기·HTML·결과·수정·삭제)에 쌓인다. 표에서 주차를 바로 바꿀 수 있고, <b>결과</b>는 📊 GRADEBOOK 집계를 연다. <b>학기 묶음 HTML ↓</b>·<b>전체 백업 ↓</b>으로 내려받는다.'] },
   { t: '학생 활동과 성적 집계', img: ['13_worksheet', '11_gradebook'], d: [
     '<b>🎒 CLASS ACTIVITY</b>에서 <b>학생 활동지 HTML ↓</b> 또는 <b>빈칸 개념 지도 ↓</b>를 내려받아 학생에게 나눠 준다.',
     '학생은 성명·학번을 넣고 지도를 그리거나 빈칸을 채운 뒤, 제출 파일을 저장해 낸다.',
@@ -3738,13 +3745,17 @@ function renderHistory() {
     `<option value="${esc(c)}"${c === histCourse ? ' selected' : ''}>${esc(c || '과목 미입력')} (${mapHistory.filter(h => (h.course || '') === c).length})</option>`).join('');
   document.querySelectorAll('[data-hsort]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.hsort === histSort)));
   const fmt = t => { const d = new Date(t); return `${pad2(d.getMonth() + 1)}.${pad2(d.getDate())}<br><span class="text-mute">${pad2(d.getHours())}:${pad2(d.getMinutes())}</span>`; };
-  const btn = (act, id, label, icon) => `<button type="button" class="ibtn pill !shadow-none hover:!shadow-[var(--raise-sm)]" data-h="${act}" data-id="${esc(id)}" aria-label="${label}" title="${label}">${icon}</button>`;
+  const btn = (act, id, label, icon, off) => `<button type="button" class="ibtn pill !shadow-none hover:!shadow-[var(--raise-sm)]" data-h="${act}" data-id="${esc(id)}" aria-label="${label}" title="${label}"${off ? ' disabled' : ''}>${icon}</button>`;
+  const weekSel = h => `<label class="sr-only" for="hw-${esc(h.id)}">주차</label><select id="hw-${esc(h.id)}" data-hweek="${esc(h.id)}" class="field !py-1 !pl-3 !pr-2 !rounded-full !w-auto !text-[11px]" title="주차 바꾸기 (주차별 묶음에 반영)">${
+    ['<option value="0">—</option>', ...Array.from({ length: 16 }, (_, i) => `<option value="${i + 1}">${i + 1}주차</option>`)].join('').replace(`value="${Number(h.week) || 0}"`, `value="${Number(h.week) || 0}" selected`)}</select>`;
   const row = h => `<tr class="border-t border-black/5${h.id === editingHistoryId ? ' bg-[rgba(47,123,246,.06)]' : ''}">
-    <td class="px-2.5 py-2 font-disp text-[11px] leading-tight">${fmt(h.savedAt)}</td>
-    <td class="px-1.5 py-2 min-w-0"><p class="truncate font-semibold">${esc(h.title || '제목 없음')}</p><p class="truncate text-[10px] text-mute">${h.week ? `<b class="text-ink">${weekLabel(h.week)}</b> · ` : ''}${esc(h.course || '과목 미입력')}</p></td>
-    <td class="text-center font-disp">${h.nodes}</td>
+    <td class="px-3 py-2 font-disp text-[11px] leading-tight">${fmt(h.savedAt)}</td>
+    <td class="px-2 py-2 min-w-0"><p class="truncate font-semibold">${esc(h.course || '과목 미입력')}</p><p class="truncate text-[10px] text-mute" title="${esc(h.title || '')}">${esc(h.title || '제목 없음')}</p></td>
+    <td class="px-2 py-2">${weekSel(h)}</td>
+    <td class="text-center font-disp" title="노드 ${h.nodes}개">${h.nodes}</td>
     <td class="text-center">${btn('open', h.id, '열기', '↗')}</td>
     <td class="text-center">${btn('html', h.id, 'HTML 다운로드', '↓')}</td>
+    <td class="text-center">${btn('result', h.id, '결과: 📊 GRADEBOOK 학생 제출 집계', '📊')}</td>
     <td class="text-center">${btn('edit', h.id, '수정', '✎')}</td>
     <td class="text-center">${btn('del', h.id, '삭제', '×')}</td></tr>`;
   const list = filteredHistory();
@@ -3754,11 +3765,11 @@ function renderHistory() {
     let cur = null;
     sorted.forEach(h => {
       const w = Number(h.week) || 0;
-      if (w !== cur) { cur = w; html += `<tr><td colspan="7" class="px-2.5 py-1.5 bg-[#e9e9e8] text-[11px] font-bold">${weekLabel(w)} <span class="font-normal text-mute">· ${sorted.filter(x => (Number(x.week) || 0) === w).length}개</span></td></tr>`; }
+      if (w !== cur) { cur = w; html += `<tr><td colspan="9" class="px-3 py-1.5 bg-[#e9e9e8] text-[11px] font-bold">${weekLabel(w)} <span class="font-normal text-mute">· ${sorted.filter(x => (Number(x.week) || 0) === w).length}개</span></td></tr>`; }
       html += row(h);
     });
   } else html = list.map(row).join('');
-  $('historyBody').innerHTML = html || '<tr><td colspan="7" class="px-3 py-5 text-center text-mute">아직 보관한 지도가 없습니다. 지도 위의 “히스토리 저장 ★”을 누르세요.</td></tr>';
+  $('historyBody').innerHTML = html || '<tr><td colspan="9" class="px-3 py-5 text-center text-mute">아직 보관한 지도가 없습니다. 지도 위의 “히스토리 저장 ★”을 누르세요.</td></tr>';
   $('historyNote').textContent = storageOK ? `최근 ${HISTORY_MAX}개까지 이 브라우저에 보관합니다. “수정”으로 연 지도는 저장하면 그 기록을 덮어씁니다. 다른 컴퓨터로 옮길 때는 “전체 백업”을 쓰세요.` : '⚠ 브라우저 저장이 막혀 있어 새로고침하면 히스토리가 사라집니다. “전체 백업”이나 HTML 다운로드로 보관하세요.';
 }
 $('histCourse').onchange = () => { histCourse = $('histCourse').value; renderHistory(); };
@@ -3797,12 +3808,33 @@ $('historyBody').onclick = async e => {
     toast(b.dataset.h === 'edit' ? '수정 모드로 열었습니다.' : '지도를 열었습니다.', 'ok');
   } else if (b.dataset.h === 'html') {
     downloadText(buildViewerHTML(h), `개념지도_${safeName(h.title)}.html`, 'text/html');
+  } else if (b.dataset.h === 'result') {
+    // 학생 제출 결과는 지도 기록과 따로 불러오므로(제출 파일), 집계가 있으면 집계 창을 열고 없으면 GRADEBOOK 칸으로 이동
+    if (gb.length) openGradebook();
+    else {
+      $('gbSection').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      toast('아직 불러온 학생 제출 파일이 없습니다. 📊 GRADEBOOK에 제출 파일을 넣으면 결과를 볼 수 있습니다.');
+    }
   } else if (b.dataset.h === 'del') {
     if (!(await confirmBox('기록 삭제', `“${esc(h.title)}” 기록을 삭제할까요? 되돌릴 수 없습니다.`, '삭제', true))) return;
     mapHistory = mapHistory.filter(x => x.id !== h.id);
     if (h.id === editingHistoryId) { editingHistoryId = null; updateToolbar(); }
     saveHistory(); renderHistory();
   }
+};
+
+// 표 안 주차 고르기: 기록의 week 값을 바로 바꿔 저장 (주차별 묶음·학기 묶음에 그대로 반영)
+$('historyBody').onchange = e => {
+  const sel = e.target.closest('[data-hweek]');
+  if (!sel) return;
+  const h = mapHistory.find(x => x.id === sel.dataset.hweek);
+  if (!h) return;
+  h.week = Number(sel.value) || 0;
+  const ok = saveHistory();
+  // 수정 중인 기록이면 지도 위 주차도 맞춤 (덮어쓰기 때 되돌아가지 않게)
+  if (h.id === editingHistoryId) { $('mapWeek').value = String(h.week); scheduleSave(); }
+  renderHistory();
+  toast(ok ? `주차를 ${weekLabel(h.week)}(으)로 바꿨습니다.` : '브라우저 저장이 막혀 이 창에서만 바뀝니다.', ok ? 'ok' : 'ng');
 };
 
 // ---------- 지도 파일 저장·열기 (.json) · 히스토리 백업 ----------
