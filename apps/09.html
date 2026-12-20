@@ -2140,6 +2140,7 @@ const HWPX_TPL = {"header": "<?xml version='1.0' encoding='UTF-8'?><hh:head xmln
 </script>
 <script>
 // 화면·저장 파일에 표시되는 앱 버전. 수정할 때마다 올림: 새 기능 → 둘째 자리, 고침·디자인 → 셋째 자리
+// v1.20.0 🖼 이미지 자동 넣기: 넣을 노드에 '모든 노드' 추가(그림 있는 노드도 바꿈 · 한 번에 최대 50개)
 // v1.19.0 🖼 이미지 자동 넣기: 찾을 곳에 Pixabay 추가(Pixabay API 키 · AI SETTING 또는 통합 ⚙ 설정에서 입력)
 // v1.18.0 🔗 Share URL: 지도 보기 HTML·학생 활동지 HTML을 서버(/api/page)에 올려 짧은 링크 만들기(복사·새 탭·공유, 같은 내용은 링크 다시 씀)
 // v1.17.0 MAP HISTORY를 화면 맨 아래 전체 너비로 옮기고 9열 통일(일시·교과목·주차·문항·열기·HTML·결과·수정·삭제), 표에서 주차 바로 바꾸기, 결과 → GRADEBOOK 집계
@@ -2162,7 +2163,7 @@ const HWPX_TPL = {"header": "<?xml version='1.0' encoding='UTF-8'?><hh:head xmln
 // v1.2.0  STEP 3 편집: 자유/마인드맵/위계형 자동 정렬, 단축키, 영역 선택, 모양·크기·아이콘·접기, 개요 ↔ 지도, 자료에서 지도, AI 점검, 검색, 미니맵
 // v1.1.0  STEP 2 AI: Claude·OpenAI·Gemini, 연결 확인·모델 제안, AI 초안·가지 뻗기, 키 저장 끄기·삭제, COURSE INFO, 설정 내보내기/불러오기
 // v1.0.0  STEP 1 기본 골격: 무한 캔버스, 노드·연결·관계 이름, 8색, 메모 패널, 샘플 지도, 자동 저장, PNG 저장
-const APP_VERSION = 'v1.19.0';
+const APP_VERSION = 'v1.20.0';
 const APP_TITLE = '09 인터랙티브 개념 지도·마인드맵 제작기';
 
 const $ = id => document.getElementById(id);
@@ -3714,6 +3715,7 @@ function openPixabayKey() {
   if (collapsed.ai) document.querySelector('[data-collapse="ai"]').click();
   $('pixabayKey').focus(); $('pixabayKey').scrollIntoView({ block: 'center' });
 }
+const IMG_MAX_ALL = 50;   // '모든 노드'로 한 번에 넣는 최대 개수 (이미지 API 요청 한도 고려)
 function autoImageDialog(onlyId) {
   const all = engine.data().nodes;
   if (!all.length) return toast('먼저 지도를 만들어 주세요.');
@@ -3728,11 +3730,12 @@ function autoImageDialog(onlyId) {
     <label class="flex items-center justify-between gap-3 cursor-pointer"><span class="text-xs font-bold">정확한 그림이 없으면 비슷한 그림 넣기 <span class="font-normal text-mute">— 검색 첫 결과·상위 개념 그림</span></span>
       <input id="imSimilar" type="checkbox" class="switch"${imgPrefs.similar ? ' checked' : ''}></label>
     ${canAI ? '<label class="flex items-center justify-between gap-3 cursor-pointer"><span class="text-xs font-bold">AI로 검색어 다듬기 <span class="font-normal text-mute">— 영어 검색어로 웹 결과가 정확해짐</span></span><input id="imAI" type="checkbox" class="switch" checked></label>' : ''}
-    ${onlyId ? '' : `<div><p class="text-xs font-bold mb-1.5">넣을 노드</p><div class="grid grid-cols-3 gap-2">
+    ${onlyId ? '' : `<div><p class="text-xs font-bold mb-1.5">넣을 노드</p><div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
       <label class="chip cursor-pointer"><input type="radio" name="imScope" value="lv1" class="sr-only" checked><span class="block text-center rounded-full glass-chip py-2 text-xs font-medium">중심·1단계</span></label>
       <label class="chip cursor-pointer"><input type="radio" name="imScope" value="empty" class="sr-only"><span class="block text-center rounded-full glass-chip py-2 text-xs font-medium">그림 없는 모두</span></label>
+      <label class="chip cursor-pointer"><input type="radio" name="imScope" value="all" class="sr-only"><span class="block text-center rounded-full glass-chip py-2 text-xs font-medium">모든 노드 ${all.length}개</span></label>
       <label class="chip cursor-pointer"><input type="radio" name="imScope" value="sel" class="sr-only"${sel.length ? '' : ' disabled'}><span class="block text-center rounded-full glass-chip py-2 text-xs font-medium${sel.length ? '' : ' opacity-50'}">선택한 ${sel.length}개</span></label></div>
-    <p class="text-[11px] text-mute mt-1.5">한 번에 최대 20개 · 이미 그림이 있는 노드는 건너뜁니다(선택한 노드는 바꿈).</p></div>`}
+    <p class="text-[11px] text-mute mt-1.5">한 번에 최대 ${IMG_MAX_ALL}개(그 밖에는 20개) · 이미 그림이 있는 노드는 건너뜁니다(<b>모든 노드</b>·선택한 노드는 그림을 바꿈).</p></div>`}
     <button type="button" id="imGo" class="pill pill-dark w-full py-3 text-sm">이미지 찾아 넣기</button>
     <ul id="imLog" class="space-y-1 text-xs max-h-[36vh] overflow-y-auto"></ul>
     <p class="text-[10px] text-mute leading-relaxed">웹 그림은 크리에이티브 커먼즈 등 공개 라이선스 이미지이고, Pixabay 그림은 Pixabay 라이선스(출처 표시 없이 사용 가능)입니다. 수업 자료로 배포할 때는 붙은 출처 링크에서 라이선스를 확인하세요.</p></div>`);
@@ -3744,8 +3747,10 @@ function autoImageDialog(onlyId) {
     const scope = onlyId ? 'one' : body.querySelector('input[name=imScope]:checked').value;
     let targets = scope === 'one' ? all.filter(n => n.id === onlyId)
       : scope === 'sel' ? all.filter(n => sel.includes(n.id))
+      : scope === 'all' ? [...all].sort((a, b) => (T.depth.get(a.id) || 0) - (T.depth.get(b.id) || 0))   // 중심에 가까운 노드부터
       : all.filter(n => !n.image && (scope === 'empty' || (T.depth.get(n.id) || 0) <= 1));
-    targets = targets.slice(0, 20);
+    if (scope === 'all' && all.length > IMG_MAX_ALL) toast(`노드가 많아 중심에 가까운 ${IMG_MAX_ALL}개만 먼저 넣습니다.`);
+    targets = targets.slice(0, scope === 'all' ? IMG_MAX_ALL : 20);
     if (!targets.length) return toast('그림을 넣을 노드가 없습니다.');
     const log = body.querySelector('#imLog'), entries = [];
     if (canAI && body.querySelector('#imAI')?.checked) {
