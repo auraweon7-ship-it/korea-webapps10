@@ -475,7 +475,7 @@
           <section class="board glass">
             <div class="sec-head">📋 APP BOARD <small>—— PICK UP</small></div>
             <p class="big">10<small>APPS</small></p>
-            <p class="sub">수업 준비 · 수업 운영 · 평가와 피드백 · Claude / OpenAI / Gemini</p>
+            <p class="sub">수업 준비 · 수업 운영 · 평가와 피드백 · 텍스트 Claude · 이미지 OpenAI</p>
             <p class="desc">왼쪽 메뉴에서 웹앱을 고르면 <b>바로 이 자리에서</b> 열립니다.<br>API 키가 없으면 각 웹앱의 샘플 모드로 체험할 수 있어요.</p>
             <div class="tags"><span>#퀴즈</span><span>#실시간투표</span><span>#플래시카드</span><span>#튜터봇</span><span>#동료평가</span><span>#eBook</span><span>#글쓰기피드백</span><span>#타임라인</span><span>#개념지도</span><span>#동영상</span></div>
             <svg viewBox="0 0 480 150" fill="none" stroke="#3a3a3f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -586,13 +586,14 @@ const APPS = [
 ];
 
 /* ---------- 버전 (수정할 때마다 올리고 아래에 한 줄 기록) ----------
+   v1.5.1  홈 APP BOARD 문구: 텍스트 Claude · 이미지 OpenAI
    v1.5.0  ⚙ 설정: 텍스트 생성은 Claude, 이미지 생성은 OpenAI로 고정(탭 = 용도별 키·모델)
    v1.4.0  03 카드 앞면 AI 이미지(GPT Image) 생성 체크
    v1.3.0  ⚙ 설정에 API 연결 확인(모델 목록·선택) · 03~10 웹앱 학습용 화면 🔗 Share URL(짧은 링크, /p/아이디)
    v1.2.0  웹앱 히스토리 하단 9열 통일 · 우측 상단 ⚙ 설정(AI 일괄 적용) · 대학·학과·교수명 공유
    v1.1.0  Node 서버(server.js): 01 퀴즈 짧은 공유 링크(/s/아이디) · 학생 결과 자동 제출
    v1.0.0  웹앱 10종 통합 · 대문 슬라이드 · 푸터 */
-const SHELL_VERSION = 'v1.5.0';
+const SHELL_VERSION = 'v1.5.1';
 document.querySelectorAll('[data-ver]').forEach(e => e.textContent = SHELL_VERSION);
 const $ = s => document.querySelector(s);
 const nav = $('#nav'), grid = $('#grid'), stage = $('#stage'), home = $('#home'), loading = $('#loading'), crumb = $('#crumb');
