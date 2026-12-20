@@ -682,7 +682,6 @@
         <p class="text-[11px] text-mute leading-relaxed -mt-1">마감 뒤에 저장한 제출 파일은 <b class="text-ink">지각</b>, 시청 비율이 기준보다 낮으면 <b class="text-ink">시청 미달</b>로 집계에 표시됩니다. 0%는 조건 없음.</p>
         <div class="flex flex-wrap gap-2">
           <button id="stuHtml" type="button" class="pill pill-dark flex-1 min-w-0 py-3 text-sm">🎓 학생용 HTML 내려받기 ↓</button>
-          <button id="stuShareUrl" type="button" class="pill px-5 py-3 text-sm whitespace-nowrap" title="학생이 링크만 열면 바로 쓰는 학습용 화면 주소 만들기">🔗 Share URL</button>
           <button id="stuShare" type="button" class="pill px-5 py-3 text-sm whitespace-nowrap" title="퀴즈·북마크·자막을 담은 온라인 링크를 만들어 공유">🔗 Share</button>
         </div>
         <div class="sunk rounded-[1.4rem] p-3 sm:p-4 space-y-3">
@@ -1102,6 +1101,7 @@
 
 <script id="appMain">
 // 화면·저장 파일에 표시되는 앱 버전. 수정할 때마다 올림: 새 기능 → 둘째 자리, 고침·디자인 → 셋째 자리
+// v1.14.0 CLASS DEPLOY의 🔗 Share URL 단추 삭제(🔗 Share는 그대로)
 // v1.13.0 🔗 Share URL: 학생용 HTML을 서버(/api/page)에 올려 짧은 링크 만들기(복사·새 탭·공유, 같은 내용은 링크 다시 씀, 내 컴퓨터 영상 파일은 경고)
 // v1.12.0 VIDEO HISTORY를 화면 맨 아래로 옮기고 9열 통일(일시·교과목·주차·문항·열기·HTML·결과·수정·삭제), 표에서 주차(1~16주차) 고르기, 결과 → 이 영상의 GRADEBOOK 집계
 // v1.11.0 헤더 날짜 왼쪽에 "📖 사용법" 팝업(교수 9단계 · 학생 4단계, 캡처는 파일 끝 HELP_IMG에 JPEG로 내장)
@@ -1135,7 +1135,7 @@
 // v1.2.0  STEP 3 편집 모드/시청 모드, 퀴즈 4유형·힌트·통과 조건, 건너뛰기 막기, 자막 표시·검색, AI 요약·챕터, 속도·구간 반복·단축키
 // v1.1.0  STEP 2 AI 연결(Claude·OpenAI·Gemini, 연결 확인·모델 제안), 자막 기반 AI 퀴즈 배치, 키·강의 정보 저장, 접기·펼치기
 // v1.0.0  STEP 1 기본 골격: 유튜브·영상 파일 재생, 팝업 퀴즈, 타임스탬프 노트, 구간 북마크 바, 샘플 데이터
-const APP_VERSION = 'v1.13.0';
+const APP_VERSION = 'v1.14.0';
 const APP_NAME = '10 인터랙티브 학습용 동영상 플레이어';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1203,7 +1203,6 @@ const HELP_TEACHER = [
   { t: '학생에게 배포', img: ['18_deploy'], d: [
     '<b>📦 CLASS DEPLOY</b>에서 시청 마감과 최소 시청 비율을 정한다.',
     '<b>학생용 HTML 내려받기</b>로 시청 모드 전용 파일을 만들어 LMS에 올린다.',
-    '<b>🔗 Share URL</b>은 학생용 HTML을 서버에 올려 짧은 주소를 만든다(웹 주소로 연 앱에서만). 학생은 링크만 열면 시청 모드가 열린다. 만든 시점의 내용이므로 고치면 다시 만든다. 내 컴퓨터 영상 파일은 링크로 재생되지 않으니 YouTube·웹 주소 영상을 쓴다.',
     '<b>🔗 Share</b>는 퀴즈·자막을 담은 온라인 공유 링크를 만든다. 앱 웹 주소(GitHub Pages 등)를 한 번 넣어 둔다.',
     '<b>QR 만들기</b>로 학생용 주소의 QR 코드를 만들어 수업 화면에 띄운다.'] },
   { t: '결과 모아 보기', img: ['19_gradebook'], d: [
@@ -3289,7 +3288,7 @@ function openShareUrlDlg(url, title, r) {
   if (!$('shareUrlDlg').open) $('shareUrlDlg').showModal();
   $('suCopy').focus();
 }
-$('stuShareUrl').onclick = async () => {
+($('stuShareUrl') || {}).onclick = async () => {  // 단추는 v1.14.0에서 뺌 (코드는 남겨 둠)
   const r = rec;
   if (!studentHtmlOK(r, '링크를 만들까요')) return;
   if (!/^https?:$/.test(location.protocol)) return flash($('deployNote'), 'ng', '짧은 링크는 웹 주소(Railway)로 열었을 때만 만들 수 있습니다. 학습용 HTML 파일을 내려받아 나눠 주세요.');
@@ -4209,7 +4208,7 @@ $('appUrl').placeholder = pageAppUrl() || '예: https://아이디.github.io/clip
 (async () => {
   if (STUDENT) {
     ['sourceSec', 'histSec', 'setup', 'gradebook', 'modeTabs'].forEach(id => $(id).classList.add('hidden'));
-    $('stuShareUrl').remove(); // 학생 화면(학생용 HTML·공유 링크)에서는 Share URL 단추 없음
+    $('stuShareUrl')?.remove(); // 학생 화면(학생용 HTML·공유 링크)에서는 Share URL 단추 없음
     // 학생도 모든 시청 기능 + 내 키로 AI(자막 번역·노트 AI 요약): 번역 칸을 자막 목록 아래로 옮김
     $('stuAiNote').classList.remove('hidden');
     $('cueSec').append($('trBtn').closest('.sunk'), $('aiMsg'));
