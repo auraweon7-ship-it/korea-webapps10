@@ -1258,6 +1258,7 @@ function chronoKit() {
 
 <script>
 // 화면·저장 파일에 표시되는 앱 버전. 수정할 때마다 올림: 새 기능 → 둘째 자리, 고침·디자인 → 셋째 자리
+// v1.11.0 🗺 통합 ⚙ 설정의 Google Maps API 키를 받아 지도 보기에 사용 (키 입력하러 가기 → 통합 설정 열기)
 // v1.10.0 🔗 Share URL: CLASS KIT의 학생용 타임라인 HTML ↓·활동지 HTML ↓ 옆 버튼으로 같은 HTML을 서버(/api/page)에 올려 짧은 링크 만들기(같은 내용이면 링크 재사용·복사·새 탭·공유)
 // v1.9.0  TIMELINE HISTORY를 화면 맨 아래 전체 폭으로 이동, 열 통일(일시·교과목·주차·문항·열기·HTML·결과·수정·삭제), 주차(1~16주차) 선택 즉시 저장, 결과=이 타임라인 활동지의 학생 결과(CLASS REPORT) 열기
 // v1.8.0  헤더 날짜 왼쪽에 사용법 팝업 추가(10단계 설명 + 화면 캡처 내장, 최대 440px)
@@ -1275,7 +1276,7 @@ function chronoKit() {
 // v1.2.0  STEP 3 제작·탐색: 일괄 등록·자료에서 추출, 세기·10년·1년 확대·축소, 휠·드래그 이동, 연도로 이동, 병렬 트랙, AI 해설·출처·연결선, 발표 모드
 // v1.1.0  STEP 2 AI 연결: 제공자·키·모델·연결 확인, AI 타임라인 초안, 키 저장 끄기·삭제, COURSE INFO, 접기·펼치기
 // v1.0.0  STEP 1 기본 골격: 사건 입력·시간순 자동 정렬·기원전·기간형·상세 팝업·필터·검색·가로/세로·JSON 저장
-const APP_VERSION = 'v1.10.0';
+const APP_VERSION = 'v1.11.0';
 const $ = id => document.getElementById(id);
 const KIT = chronoKit();
 const { esc, fmtYear, fmtYearKo, fmtSpan } = KIT;
@@ -3521,6 +3522,12 @@ $('toggleMapKey').onclick = () => {
   mapKeyInput.type = show ? 'text' : 'password';
   $('toggleMapKey').textContent = show ? '숨김' : '보기';
 };
+// 교육 웹앱10 통합 화면 안이면 지도 키는 통합 ⚙ 설정에서 넣음
+function inShell() { try { return window.parent !== window && !!window.parent.document.getElementById('btnSet'); } catch { return false; } }
+function openMapKey() {
+  if (inShell()) { window.parent.document.getElementById('btnSet').click(); setTimeout(() => window.parent.document.getElementById('setMaps')?.focus(), 80); return; }
+  setCollapsed('ai', false); $('mapKey').focus(); $('mapKey').scrollIntoView({ block: 'center' });
+}
 let gmapsPromise = null, gmapsKey = '';
 function loadGoogleMaps(key) {
   if (window.google?.maps?.Map && gmapsKey === key) return Promise.resolve();
@@ -3556,8 +3563,8 @@ function renderMap(list) {
   $('mapGeo')?.addEventListener('click', e => busy(e.currentTarget, '찾는 중…', geocodePlaces));
   if (!keys.gmaps) {
     $('gmap').innerHTML = `<div class="space-y-2"><p class="text-sm font-bold text-ink">🗺 Google Maps API 키가 필요합니다</p>
-      <p>AI SETTING 아래 "Google Maps API 키"에 키를 넣으면 지도가 나타납니다.</p>
-      <button type="button" class="edit-only pill px-4 py-1.5 text-xs" onclick="setCollapsed('ai', false); document.getElementById('mapKey').focus(); document.getElementById('mapKey').scrollIntoView({ block: 'center' })">키 입력하러 가기</button></div>`;
+      <p>${inShell() ? '오른쪽 위 ⚙ 설정의 "Google Maps API 키"' : 'AI SETTING 아래 "Google Maps API 키"'}에 키를 넣으면 지도가 나타납니다.</p>
+      <button type="button" class="edit-only pill px-4 py-1.5 text-xs" onclick="openMapKey()">키 입력하러 가기</button></div>`;
     return;
   }
   $('gmap').textContent = '지도를 불러오는 중…';
