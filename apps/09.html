@@ -388,6 +388,14 @@
           <p id="keyNote" class="mt-1 text-[11px] text-mute">키는 이 기기의 브라우저에만 저장되고 선택한 제공자 API로만 전송됩니다. 공용 PC에서는 스위치를 꺼 키 저장을 끄세요.</p>
         </div>
         <div>
+          <label for="pixabayKey" class="block text-xs font-bold mb-1.5">🖼 Pixabay API 키 <span class="font-normal text-mute">(이미지 자동 넣기용 · 선택)</span></label>
+          <div class="flex gap-2">
+            <input id="pixabayKey" type="password" autocomplete="off" class="field flex-1 min-w-0" placeholder="pixabay.com/api/docs 에서 무료 발급">
+            <button id="togglePixabay" type="button" class="pill px-4 text-xs">보기</button>
+          </div>
+          <p class="mt-1 text-[11px] text-mute">Pixabay에 로그인한 뒤 <b>API 문서 페이지</b>에서 키를 받아 넣으면, 이미지 자동 넣기의 찾을 곳에 Pixabay가 켜집니다. 위의 "키 저장" 설정을 따릅니다.</p>
+        </div>
+        <div>
           <label for="model" class="block text-xs font-bold mb-1.5">모델</label>
           <div class="flex gap-2">
             <input id="model" type="text" autocomplete="off" list="modelList" class="field flex-1 min-w-0 font-disp">
@@ -2132,6 +2140,7 @@ const HWPX_TPL = {"header": "<?xml version='1.0' encoding='UTF-8'?><hh:head xmln
 </script>
 <script>
 // 화면·저장 파일에 표시되는 앱 버전. 수정할 때마다 올림: 새 기능 → 둘째 자리, 고침·디자인 → 셋째 자리
+// v1.19.0 🖼 이미지 자동 넣기: 찾을 곳에 Pixabay 추가(Pixabay API 키 · AI SETTING 또는 통합 ⚙ 설정에서 입력)
 // v1.18.0 🔗 Share URL: 지도 보기 HTML·학생 활동지 HTML을 서버(/api/page)에 올려 짧은 링크 만들기(복사·새 탭·공유, 같은 내용은 링크 다시 씀)
 // v1.17.0 MAP HISTORY를 화면 맨 아래 전체 너비로 옮기고 9열 통일(일시·교과목·주차·문항·열기·HTML·결과·수정·삭제), 표에서 주차 바로 바꾸기, 결과 → GRADEBOOK 집계
 // v1.16.0 헤더 날짜 왼쪽에 📖 사용법 팝업(8단계 설명 + 작은 화면 캡처 내장, ←/→ 키 이동)
@@ -2153,7 +2162,7 @@ const HWPX_TPL = {"header": "<?xml version='1.0' encoding='UTF-8'?><hh:head xmln
 // v1.2.0  STEP 3 편집: 자유/마인드맵/위계형 자동 정렬, 단축키, 영역 선택, 모양·크기·아이콘·접기, 개요 ↔ 지도, 자료에서 지도, AI 점검, 검색, 미니맵
 // v1.1.0  STEP 2 AI: Claude·OpenAI·Gemini, 연결 확인·모델 제안, AI 초안·가지 뻗기, 키 저장 끄기·삭제, COURSE INFO, 설정 내보내기/불러오기
 // v1.0.0  STEP 1 기본 골격: 무한 캔버스, 노드·연결·관계 이름, 8색, 메모 패널, 샘플 지도, 자동 저장, PNG 저장
-const APP_VERSION = 'v1.18.0';
+const APP_VERSION = 'v1.19.0';
 const APP_TITLE = '09 인터랙티브 개념 지도·마인드맵 제작기';
 
 const $ = id => document.getElementById(id);
@@ -2173,7 +2182,7 @@ const PROVIDERS = {
   gemini: { name: 'Gemini', model: 'gemini-2.5-flash', placeholder: 'AIza...' }
 };
 // 제공자 전환 시 입력값 유지
-const keys = { claude: '', openai: '', gemini: '' };
+const keys = { claude: '', openai: '', gemini: '', pixabay: '' }; // pixabay: 이미지 자동 넣기용 키
 const models = Object.fromEntries(Object.entries(PROVIDERS).map(([k, p]) => [k, p.model]));
 let provider = 'claude';
 const COURSE_FIELDS = { univ: '대학', dept: '학과', prof: '교수', course: '과목' };
@@ -2411,9 +2420,18 @@ $('rememberKey').onchange = () => { setRememberLabel(); saveSettings(); toast($(
 $('forgetKeys').onclick = () => {
   for (const k in keys) keys[k] = '';
   $('apiKey').value = '';
+  $('pixabayKey').value = '';
   saveSettings();
   updateMode();
   toast('저장된 API 키를 모두 삭제했습니다.', 'ok');
+};
+// Pixabay 키 (이미지 자동 넣기용)
+$('pixabayKey').value = keys.pixabay;
+$('pixabayKey').addEventListener('input', () => { keys.pixabay = $('pixabayKey').value.trim(); saveSettings(); });
+$('togglePixabay').onclick = () => {
+  const show = $('pixabayKey').type === 'password';
+  $('pixabayKey').type = show ? 'text' : 'password';
+  $('togglePixabay').textContent = show ? '숨김' : '보기';
 };
 if (!storageOK) $('keyNote').textContent = '⚠ 지금 화면은 브라우저 저장이 막혀 있어 키가 저장되지 않습니다. index.html을 크롬·엣지에서 직접 여세요.';
 
@@ -3572,8 +3590,8 @@ $('autoEmojiBtn').onclick = () => {
 
 // ---------- 이미지 자동 넣기: 위키백과 → 위키미디어 공용 → 웹(Openverse) → 비슷한 개념 ----------
 // 정확한 그림(같은 이름의 위키백과 문서)이 없으면, 검색 결과·상위 개념 그림 같은 '비슷한 그림'을 넣음 · 모두 키 없이 작동
-const IMG_SOURCES = { wiki: '위키백과', commons: '위키미디어 공용', web: '웹(Openverse)' };
-const imgPrefs = (() => { try { return { wiki: true, commons: true, web: true, similar: true, ...JSON.parse(localStorage.getItem('maplab-imgprefs') || '{}') }; } catch { return { wiki: true, commons: true, web: true, similar: true }; } })();
+const IMG_SOURCES = { wiki: '위키백과', commons: '위키미디어 공용', web: '웹(Openverse)', pixabay: 'Pixabay' };
+const imgPrefs = (() => { try { return { wiki: true, commons: true, web: true, pixabay: true, similar: true, ...JSON.parse(localStorage.getItem('maplab-imgprefs') || '{}') }; } catch { return { wiki: true, commons: true, web: true, pixabay: true, similar: true }; } })();
 const saveImgPrefs = () => { try { localStorage.setItem('maplab-imgprefs', JSON.stringify(imgPrefs)); } catch {} };
 const getJ = async url => { const r = await fetch(url); if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); };
 const WIKI = lang => `https://${lang}.wikipedia.org/w/api.php?action=query&prop=pageimages%7Cinfo&piprop=thumbnail&pithumbsize=480&inprop=url&format=json&origin=*`;
@@ -3612,6 +3630,18 @@ async function webImage(q) {
   const by = [r.license ? `CC ${String(r.license).toUpperCase()}` : '', r.creator].filter(Boolean).join(' · ');
   return { src: r.thumbnail, title: `${r.title || q}${by ? ` (${by})` : ''}`, url: r.foreign_landing_url || r.url, source: '웹 · Openverse' };
 }
+// Pixabay: 무료 사진·일러스트 (키 필요 · 출처 표시 없이 쓸 수 있는 Pixabay 라이선스). lang=ko면 한국어 검색어도 됨
+async function pixabayImage(q, lang = 'en') {
+  const url = `https://pixabay.com/api/?key=${encodeURIComponent(keys.pixabay)}&q=${encodeURIComponent(String(q).slice(0, 100))}&lang=${lang}&image_type=all&safesearch=true&per_page=10&order=popular`;
+  let r;
+  try { r = await fetch(url); }
+  catch { throw new Error('Pixabay에 연결할 수 없습니다 — 키가 올바른지 확인하세요'); }
+  if (!r.ok) throw new Error(r.status === 400 || r.status === 401 ? 'Pixabay 키가 올바르지 않습니다' : r.status === 429 ? 'Pixabay 요청 한도 초과 — 잠시 뒤 다시' : `Pixabay HTTP ${r.status}`);
+  const d = await r.json();
+  const h = (d.hits || []).find(x => x.webformatURL && (x.webformatWidth || 640) >= 200);
+  if (!h) return null;
+  return { src: h.webformatURL, title: `${h.tags || q}${h.user ? ` (by ${h.user})` : ''} · Pixabay License`, url: h.pageURL, source: 'Pixabay' };
+}
 // 한국어 개념 → 영어 검색어 (위키백과 언어 연결) · 웹·공용 검색이 영어에서 훨씬 잘 됨
 async function englishOf(q) {
   try {
@@ -3635,10 +3665,12 @@ async function aiKeywords(nodes) {
 // 노드 하나의 그림 찾기: 정확 → 검색 → 비슷한 그림 순서
 async function findImageFor(n, o) {
   const q = n.text.trim();
-  const en = o.keywords?.[n.id] || (o.commons || o.web ? await englishOf(q) : '');
+  const en = o.keywords?.[n.id] || (o.commons || o.web || o.pixabay ? await englishOf(q) : '');
   const steps = [];
   if (o.wiki) steps.push(['정확', () => wikiImage(q, true)]);
   // 웹·공용은 영어 검색어가 있을 때 (한국어 일반어로 찾으면 엉뚱한 그림이 많음)
+  // Pixabay는 한국어 검색도 되므로 영어 검색어가 없으면 한국어로
+  if (o.pixabay) steps.push(['검색', () => pixabayImage(en || q, en ? 'en' : 'ko')]);
   if (en && o.web) steps.push(['검색', () => webImage(en)]);
   if (en && o.commons) steps.push(['검색', () => commonsImage(en)]);
   if (o.similar) {
@@ -3652,12 +3684,16 @@ async function findImageFor(n, o) {
       if (o.wiki) steps.push(['유사', () => wikiImage(ctx.text, true)]);
       if (ctxEn && o.web) steps.push(['유사', () => webImage(en ? `${en} ${ctxEn}` : ctxEn)]);
       if (ctxEn && o.commons) steps.push(['유사', () => commonsImage(ctxEn)]);
+      if (o.pixabay) steps.push(['유사', () => pixabayImage(ctxEn || ctx.text, ctxEn ? 'en' : 'ko')]);
     }
     if (o.wiki) steps.push(['유사', () => wikiImage(q, false)]);
   }
+  let lastErr = null;
   for (const [kind, run] of steps) {
-    try { const r = await run(); if (r) return { ...r, kind: kind === '정확' && !r.exact ? '검색' : kind }; } catch {}
+    try { const r = await run(); if (r) return { ...r, kind: kind === '정확' && !r.exact ? '검색' : kind }; }
+    catch (err) { if (/Pixabay/.test(err.message)) lastErr = err; }
   }
+  if (lastErr) throw lastErr;   // 아무 그림도 못 찾았고 Pixabay 키 문제가 있으면 알려 줌
   return null;
 }
 async function imageEntryFor(n, o) {
@@ -3670,16 +3706,25 @@ async function imageEntryFor(n, o) {
   const links = (n.links || []).filter(l => !/^그림 출처:/.test(l.title)).concat(credit);
   return { image, links, hit };
 }
+// 교육 웹앱10 통합 화면 안이면 Pixabay 키는 통합 ⚙ 설정에서 넣음
+function inShell() { try { return window.parent !== window && !!window.parent.document.getElementById('btnSet'); } catch { return false; } }
+function openPixabayKey() {
+  closeModal();
+  if (inShell()) { window.parent.document.getElementById('btnSet').click(); setTimeout(() => window.parent.document.getElementById('setPixabay')?.focus(), 80); return; }
+  if (collapsed.ai) document.querySelector('[data-collapse="ai"]').click();
+  $('pixabayKey').focus(); $('pixabayKey').scrollIntoView({ block: 'center' });
+}
 function autoImageDialog(onlyId) {
   const all = engine.data().nodes;
   if (!all.length) return toast('먼저 지도를 만들어 주세요.');
   if (!navigator.onLine) return toast('이미지 자동 넣기는 인터넷 연결이 필요합니다. 지도 그리기는 그대로 쓸 수 있어요.', 'ng');
   const T = engine.tree(), sel = engine.selection().nodes;
-  const canAI = !!keys[provider];
-  const chk = (k, label) => `<label class="chip cursor-pointer"><input type="checkbox" data-src="${k}" class="sr-only"${imgPrefs[k] ? ' checked' : ''}><span class="block text-center rounded-full glass-chip py-2 text-[11px] font-medium">${label}</span></label>`;
+  const canAI = !!keys[provider], hasPx = !!keys.pixabay;
+  const chk = (k, label, off) => `<label class="chip ${off ? 'opacity-50' : 'cursor-pointer'}"${off ? ' title="Pixabay API 키가 필요합니다"' : ''}><input type="checkbox" data-src="${k}" class="sr-only"${imgPrefs[k] && !off ? ' checked' : ''}${off ? ' disabled' : ''}><span class="block text-center rounded-full glass-chip py-2 text-[11px] font-medium">${label}</span></label>`;
   const body = openModal('🖼 이미지 자동 넣기', `<div class="space-y-3">
-    <p class="text-xs text-mute leading-relaxed">개념 이름으로 그림을 찾아 노드에 넣고 <b class="text-ink">출처 링크</b>를 함께 붙입니다. 찾는 순서: 같은 이름의 위키백과 문서 → 위키미디어 공용 → 웹(Openverse, 크리에이티브 커먼즈 이미지) → 비슷한 그림.</p>
-    <div><p class="text-xs font-bold mb-1.5">찾을 곳</p><div class="grid grid-cols-3 gap-2">${chk('wiki', '위키백과')}${chk('commons', '위키미디어 공용')}${chk('web', '웹 (Openverse)')}</div></div>
+    <p class="text-xs text-mute leading-relaxed">개념 이름으로 그림을 찾아 노드에 넣고 <b class="text-ink">출처 링크</b>를 함께 붙입니다. 찾는 순서: 같은 이름의 위키백과 문서 → Pixabay → 웹(Openverse, 크리에이티브 커먼즈 이미지) → 위키미디어 공용 → 비슷한 그림.</p>
+    <div><p class="text-xs font-bold mb-1.5">찾을 곳</p><div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${chk('wiki', '위키백과')}${chk('pixabay', '🖼 Pixabay', !hasPx)}${chk('web', '웹 (Openverse)')}${chk('commons', '위키미디어 공용')}</div>
+      ${hasPx ? '' : `<p class="text-[11px] text-mute mt-1.5">Pixabay를 쓰려면 ${inShell() ? '오른쪽 위 ⚙ 설정' : 'AI SETTING'}에 <b>Pixabay API 키</b>를 넣으세요. <button type="button" class="underline underline-offset-4" onclick="openPixabayKey()">키 넣으러 가기</button></p>`}</div>
     <label class="flex items-center justify-between gap-3 cursor-pointer"><span class="text-xs font-bold">정확한 그림이 없으면 비슷한 그림 넣기 <span class="font-normal text-mute">— 검색 첫 결과·상위 개념 그림</span></span>
       <input id="imSimilar" type="checkbox" class="switch"${imgPrefs.similar ? ' checked' : ''}></label>
     ${canAI ? '<label class="flex items-center justify-between gap-3 cursor-pointer"><span class="text-xs font-bold">AI로 검색어 다듬기 <span class="font-normal text-mute">— 영어 검색어로 웹 결과가 정확해짐</span></span><input id="imAI" type="checkbox" class="switch" checked></label>' : ''}
@@ -3690,12 +3735,12 @@ function autoImageDialog(onlyId) {
     <p class="text-[11px] text-mute mt-1.5">한 번에 최대 20개 · 이미 그림이 있는 노드는 건너뜁니다(선택한 노드는 바꿈).</p></div>`}
     <button type="button" id="imGo" class="pill pill-dark w-full py-3 text-sm">이미지 찾아 넣기</button>
     <ul id="imLog" class="space-y-1 text-xs max-h-[36vh] overflow-y-auto"></ul>
-    <p class="text-[10px] text-mute leading-relaxed">웹 그림은 크리에이티브 커먼즈 등 공개 라이선스 이미지입니다. 수업 자료로 배포할 때는 붙은 출처 링크에서 라이선스를 확인하세요.</p></div>`);
+    <p class="text-[10px] text-mute leading-relaxed">웹 그림은 크리에이티브 커먼즈 등 공개 라이선스 이미지이고, Pixabay 그림은 Pixabay 라이선스(출처 표시 없이 사용 가능)입니다. 수업 자료로 배포할 때는 붙은 출처 링크에서 라이선스를 확인하세요.</p></div>`);
   body.querySelectorAll('[data-src]').forEach(c => c.onchange = () => { imgPrefs[c.dataset.src] = c.checked; saveImgPrefs(); });
   body.querySelector('#imSimilar').onchange = e => { imgPrefs.similar = e.target.checked; saveImgPrefs(); };
   body.querySelector('#imGo').onclick = () => busy(body.querySelector('#imGo'), '그림 찾는 중…', async () => {
-    const o = { wiki: imgPrefs.wiki, commons: imgPrefs.commons, web: imgPrefs.web, similar: imgPrefs.similar };
-    if (!o.wiki && !o.commons && !o.web) return toast('찾을 곳을 하나 이상 고르세요.', 'ng');
+    const o = { wiki: imgPrefs.wiki, commons: imgPrefs.commons, web: imgPrefs.web, pixabay: hasPx && imgPrefs.pixabay, similar: imgPrefs.similar };
+    if (!o.wiki && !o.commons && !o.web && !o.pixabay) return toast('찾을 곳을 하나 이상 고르세요.', 'ng');
     const scope = onlyId ? 'one' : body.querySelector('input[name=imScope]:checked').value;
     let targets = scope === 'one' ? all.filter(n => n.id === onlyId)
       : scope === 'sel' ? all.filter(n => sel.includes(n.id))

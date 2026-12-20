@@ -560,6 +560,14 @@
       </div>
       <p class="note" style="margin-top:6px">Google Cloud 콘솔에서 <b>Maps JavaScript API</b>(장소로 좌표 찾기는 <b>Geocoding API</b>도)를 켠 키를 넣으세요. 키에 이 사이트 주소만 허용하는 <b>HTTP 리퍼러 제한</b>을 걸어 두기를 권장합니다.</p>
     </div>
+    <div>
+      <label class="lb" for="setPixabay">🖼 Pixabay API 키 <small>(09 개념 지도 · 이미지 자동 넣기용 · 선택)</small></label>
+      <div class="row">
+        <input class="fld" id="setPixabay" type="password" autocomplete="off" spellcheck="false" placeholder="pixabay.com/api/docs 에서 무료 발급">
+        <button type="button" class="pill sm" id="setPixabayEye">보기</button>
+      </div>
+      <p class="note" style="margin-top:6px">Pixabay에 로그인한 뒤 API 문서 페이지에서 키를 받아 넣으면, 09의 이미지 자동 넣기 → 찾을 곳에 <b>Pixabay</b>가 켜집니다.</p>
+    </div>
     <div class="keys" id="setKeys" aria-label="입력된 키"></div>
     <label class="sw"><input type="checkbox" id="setRemember"> 이 브라우저에 키 저장 (새로고침 후에도 유지)</label>
     <p class="note"><b>텍스트 생성은 Claude, 이미지 생성(03 카드 앞면 그림)은 OpenAI</b>를 씁니다. 여기서 정한 키·모델이 10개 웹앱 모두에 적용되고, 각 웹앱의 AI SETTING 칸은 숨겨집니다. 키는 이 기기의 브라우저에만 저장되고 선택한 제공자 API로만 전송됩니다. 공용 PC에서는 저장을 끄세요. <b>연결 확인</b>으로 키와 모델을 확인하고, 모델 이름을 눌러 고를 수 있습니다.</p>
@@ -585,6 +593,7 @@ const APPS = [
 ];
 
 /* ---------- 버전 (수정할 때마다 올리고 아래에 한 줄 기록) ----------
+   v1.7.0  ⚙ 설정: Pixabay API 키 입력란 → 09 개념 지도 이미지 자동 넣기에 Pixabay 검색
    v1.6.0  ⚙ 설정: Google Maps API 키 입력란 → 08 인터랙티브 타임라인 지도 보기에 적용
    v1.5.1  홈 APP BOARD 문구: 텍스트 Claude · 이미지 OpenAI
    v1.5.0  ⚙ 설정: 텍스트 생성은 Claude, 이미지 생성은 OpenAI로 고정(탭 = 용도별 키·모델)
@@ -593,7 +602,7 @@ const APPS = [
    v1.2.0  웹앱 히스토리 하단 9열 통일 · 우측 상단 ⚙ 설정(AI 일괄 적용) · 대학·학과·교수명 공유
    v1.1.0  Node 서버(server.js): 01 퀴즈 짧은 공유 링크(/s/아이디) · 학생 결과 자동 제출
    v1.0.0  웹앱 10종 통합 · 대문 슬라이드 · 푸터 */
-const SHELL_VERSION = 'v1.6.0';
+const SHELL_VERSION = 'v1.7.0';
 document.querySelectorAll('[data-ver]').forEach(e => e.textContent = SHELL_VERSION);
 const $ = s => document.querySelector(s);
 const nav = $('#nav'), grid = $('#grid'), stage = $('#stage'), home = $('#home'), loading = $('#loading'), crumb = $('#crumb');
@@ -845,18 +854,21 @@ function harvestAI(doc){
   if (got){ delete AI.fresh; saveAISettings(); }
   return got;
 }
-// 08 타임라인에 따로 적어 둔 Google Maps 키가 있으면 통합 설정이 비어 있을 때 가져옴 (기존 키 보존)
-function harvestMaps(doc){
-  const k = doc.getElementById('mapKey')?.value.trim();
-  if (k && !AI.keys.gmaps){ AI.keys.gmaps = k; delete AI.fresh; saveAISettings(); }
+// 웹앱에 따로 적어 둔 부가 키(08 지도 · 09 Pixabay)가 있으면 통합 설정이 비어 있을 때 가져옴 (기존 키 보존)
+const EXTRA_KEYS = { gmaps: 'mapKey', pixabay: 'pixabayKey' };
+function harvestExtra(doc, k){
+  const v = doc.getElementById(EXTRA_KEYS[k])?.value.trim();
+  if (v && !AI.keys[k]){ AI.keys[k] = v; delete AI.fresh; saveAISettings(); }
 }
 function applyAI(doc){
   if (!doc) return;
   if (AI.fresh) harvestAI(doc);
   // 08 인터랙티브 타임라인: Google Maps 키 (#mapKey). 지도를 이미 불러온 뒤 키가 바뀌면 새 키는 새로고침해야 적용되므로 그 웹앱만 다시 불러옴
+  const pk = doc.getElementById('pixabayKey');    // 09 개념 지도: Pixabay 키
+  if (pk){ harvestExtra(doc, 'pixabay'); setVal(pk, AI.keys.pixabay || ''); }
   const mk = doc.getElementById('mapKey');
   if (mk){
-    harvestMaps(doc);
+    harvestExtra(doc, 'gmaps');
     const want = AI.keys.gmaps || '';
     if (mk.value !== want){
       setVal(mk, want);
@@ -911,11 +923,13 @@ function renderSet(){
   $('#setModel').value = (img ? AI.imgModel : AI.models[setProv]) || '';
   $('#setRemember').checked = !!AI.remember;
   $('#setMaps').value = AI.keys.gmaps || '';
+  $('#setPixabay').value = AI.keys.pixabay || '';
   renderKeys();
 }
 function renderKeys(){
   $('#setKeys').innerHTML = Object.entries(PROVS).filter(([p]) => p !== 'gemini').map(([p, n]) => `<span class="${AI.keys[p] ? 'on' : ''}">${n} ${AI.keys[p] ? '● 키 있음' : '○ 키 없음'}</span>`).join('')
-    + `<span class="${AI.keys.gmaps ? 'on' : ''}">Google Maps ${AI.keys.gmaps ? '● 키 있음' : '○ 키 없음'}</span>`;
+    + `<span class="${AI.keys.gmaps ? 'on' : ''}">Google Maps ${AI.keys.gmaps ? '● 키 있음' : '○ 키 없음'}</span>`
+    + `<span class="${AI.keys.pixabay ? 'on' : ''}">Pixabay ${AI.keys.pixabay ? '● 키 있음' : '○ 키 없음'}</span>`;
 }
 setDlg.querySelectorAll('[data-prov]').forEach(b => b.onclick = () => { setProv = b.dataset.prov; renderSet(); setMsg(''); $('#setPicks').innerHTML = ''; });
 $('#setKey').oninput = e => { AI.keys[setProv] = e.target.value.trim(); renderKeys(); };
@@ -959,6 +973,8 @@ $('#setPicks').onclick = e => {
 };
 $('#setMaps').oninput = e => { AI.keys.gmaps = e.target.value.trim(); renderKeys(); };
 $('#setMapsEye').onclick = () => { const k = $('#setMaps'); k.type = k.type === 'password' ? 'text' : 'password'; $('#setMapsEye').textContent = k.type === 'password' ? '보기' : '숨기기'; };
+$('#setPixabay').oninput = e => { AI.keys.pixabay = e.target.value.trim(); renderKeys(); };
+$('#setPixabayEye').onclick = () => { const k = $('#setPixabay'); k.type = k.type === 'password' ? 'text' : 'password'; $('#setPixabayEye').textContent = k.type === 'password' ? '보기' : '숨기기'; };
 $('#setRemember').onchange = e => { AI.remember = e.target.checked; };
 $('#setEye').onclick = () => { const k = $('#setKey'); k.type = k.type === 'password' ? 'text' : 'password'; $('#setEye').textContent = k.type === 'password' ? '보기' : '숨기기'; };
 $('#setForget').onclick = () => {
